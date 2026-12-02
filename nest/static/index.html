@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>METARGON NEST</title>
+<title>METARGON</title>
 <style>
   :root {
     --bg:#0b1020; --bg2:#0e1528;
@@ -22,7 +22,8 @@
       radial-gradient(1200px 600px at 80% -10%, rgba(94,200,255,.12), transparent 60%),
       radial-gradient(1000px 500px at 10% 110%, rgba(143,123,255,.10), transparent 60%),
       var(--bg);
-    color:var(--text); overflow:hidden;
+    color:var(--text); overflow:hidden; min-width:320px;
+    display:flex; flex-direction:column;
   }
   header {
     display:flex; align-items:center; gap:14px; padding:14px 20px;
@@ -46,19 +47,20 @@
   #notice-bar { display:none; padding:8px 16px; font-size:12.5px; background:#352a12; border-bottom:1px solid #4d3d18; color:var(--warn); }
   #notice-bar.visible { display:block; }
   main {
-    display:grid; grid-template-columns:340px minmax(0,1fr) 380px; gap:14px;
-    padding:14px; height:calc(100vh - 70px);
+    display:grid;
+    grid-template-columns:minmax(285px,.92fr) minmax(360px,1.2fr) minmax(300px,.98fr);
+    gap:16px; padding:16px; flex:1; min-height:0;
   }
   section {
     background:linear-gradient(180deg, var(--panel), var(--bg2));
-    border:1px solid var(--border); border-radius:var(--r); padding:14px;
+    border:1px solid var(--border); border-radius:var(--r); padding:16px;
     display:flex; flex-direction:column; min-height:0; box-shadow:var(--shadow);
   }
   h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.4px; color:var(--accent);
     margin:0 0 12px; display:flex; align-items:center; gap:8px; font-weight:700; }
   h2 .dot { width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px var(--accent); }
   /* ---------- conversation ---------- */
-  #chat { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px;
+  #chat { flex:1; min-height:150px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;
     padding-right:6px; scroll-behavior:smooth; }
   .msg { max-width:92%; padding:9px 12px; border-radius:14px; font-size:13.5px; line-height:1.5;
     white-space:pre-wrap; word-break:break-word; animation:pop .18s ease; }
@@ -73,38 +75,49 @@
     background:var(--panel3); border:1px solid var(--border2); color:var(--dim); transition:all .15s; }
   .chip:hover { color:var(--text); border-color:var(--accent); transform:translateY(-1px); }
   .inputrow { display:flex; gap:8px; margin-top:10px; }
-  #input { flex:1; padding:11px 14px; border-radius:12px; border:1px solid var(--border2);
+  #input, #teach-input { flex:1; min-width:0; padding:11px 14px; border-radius:12px; border:1px solid var(--border2);
     background:var(--panel2); color:var(--text); outline:none; font-size:13.5px; transition:border .15s; }
-  #input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(94,200,255,.15); }
-  #send { background:linear-gradient(135deg,var(--accent),#3aa8e0); border:0; color:#062033;
+  #input { font-family:inherit; line-height:1.35; resize:vertical; max-height:180px; }
+  #input:focus, #teach-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(94,200,255,.15); }
+  #send, #teach-send { background:linear-gradient(135deg,var(--accent),#3aa8e0); border:0; color:#062033;
     font-weight:700; padding:0 18px; border-radius:12px; cursor:pointer; font-size:13px; transition:filter .15s; }
-  #send:disabled { filter:grayscale(.7) opacity(.6); cursor:default; }
-  #send:not(:disabled):hover { filter:brightness(1.08); }
+  #send:disabled, #teach-send:disabled { filter:grayscale(.7) opacity(.6); cursor:default; }
+  #send:not(:disabled):hover, #teach-send:not(:disabled):hover { filter:brightness(1.08); }
   /* ---------- controls ---------- */
-  #controls { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:12px; }
-  #controls button { padding:8px 4px; border-radius:var(--r-sm); font-size:12px; font-weight:600;
+  .task-bar { display:flex; align-items:center; justify-content:space-between; gap:16px;
+    margin:12px 16px 0; padding:12px 16px; border:1px solid var(--border2);
+    border-radius:var(--r); background:var(--panel2); }
+  #challenge { font-size:15px; font-weight:700; }
+  #task-progress { color:var(--dim); font-size:12px; margin-top:4px; }
+  #task-progress.success { color:var(--good); }
+  #task-progress.incomplete { color:var(--warn); }
+  #controls, #extra-controls { display:flex; flex-wrap:wrap; gap:6px; }
+  #controls button, #extra-controls button { padding:8px 12px; border-radius:var(--r-sm); font-size:12px; font-weight:600;
     border:1px solid var(--border2); background:var(--panel3); color:var(--text); cursor:pointer; transition:all .15s; }
-  #controls button:hover { border-color:var(--accent); background:#26355c; transform:translateY(-1px); }
-  #controls button:active { transform:translateY(0); }
+  #controls button:not(:disabled):hover, #extra-controls button:not(:disabled):hover { border-color:var(--accent); }
+  #controls button:disabled, #extra-controls button:disabled { opacity:.5; cursor:default; }
+  #controls .task-primary { color:#092033; background:var(--accent); border-color:var(--accent); }
+  .world-options { margin-top:12px; color:var(--dim); font-size:12px; }
+  .world-options summary { cursor:pointer; }
+  #extra-controls { margin-top:8px; }
   /* ---------- world ---------- */
-  #challenge { font-size:12.5px; color:var(--dim); background:var(--panel3); border:1px solid var(--border);
-    border-radius:var(--r-sm); padding:8px 12px; margin-bottom:10px; min-height:34px; }
-  #challenge b { color:var(--accent); }
   #world { flex:1; display:flex; align-items:center; justify-content:center; min-height:0; }
   canvas { max-width:100%; max-height:100%; border-radius:12px; background:#080d18; border:1px solid var(--border); }
   #world-meta { color:var(--dim); font-size:12px; min-height:18px; margin-top:10px; text-align:center; }
   #world-meta .ev { color:var(--accent); }
+  .world-heading { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+  .mobile-chat-link { display:none; color:var(--accent); font-size:12px; }
   /* ---------- memory ---------- */
 
-  #memory { flex:1; overflow-y:auto; font-size:12.5px; padding-right:6px; max-height:42%; }
+  #memory { flex:1; min-height:0; overflow-y:auto; font-size:12.5px; padding-right:6px; }
   .teach-panel { border-top:1px solid var(--border); margin-top:10px; padding-top:10px; }
   .teach-panel h3 { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--warn); margin:0 0 8px; }
-  #teach-area { overflow-y:auto; max-height:180px; font-size:11.5px; color:var(--dim); }
+  #teach-area { overflow-y:auto; max-height:140px; font-size:11.5px; color:var(--dim); }
   .teach-item { background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:6px 8px; margin-bottom:6px; }
   .teach-item b { color:var(--text); }
   .teach-item .muted { color:var(--faint); font-size:10.5px; }
   .teach-delta { font-size:11px; margin:4px 0 8px; color:var(--accent); }
-  .kpi { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; }
+  .kpi { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-bottom:12px; }
   .kpi div { background:var(--panel2); border:1px solid var(--border); border-radius:var(--r-sm);
     padding:8px 6px; text-align:center; }
   .kpi b { display:block; font-size:18px; font-weight:800; color:var(--text); }
@@ -127,10 +140,43 @@
   ::-webkit-scrollbar-thumb:hover { background:#3b5480; }
   ::-webkit-scrollbar-track { background:transparent; }
 
-  @media (max-width:1120px) {
+  button, input { font:inherit; }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; }
+  }
+
+  @media (max-width:1180px) {
     body { overflow:auto; }
-    main { grid-template-columns:1fr; height:auto; }
-    section { min-height:360px; }
+    main { grid-template-columns:minmax(0,1fr) minmax(0,1fr); flex:none; }
+    main section:first-child { grid-row:span 2; min-height:620px; }
+    main section:nth-child(2), main section:nth-child(3) { min-height:340px; }
+  }
+  @media (max-width:760px) {
+    header { gap:10px; padding:12px 14px; }
+    .sub { display:none; }
+    .head-right { gap:6px; }
+    #api-badge { max-width:130px; overflow:hidden; text-overflow:ellipsis; }
+    #status-pill { padding:5px 9px; }
+    .task-bar { margin:10px 10px 0; padding:12px; align-items:flex-start; flex-wrap:wrap; gap:10px; }
+    main { grid-template-columns:minmax(0,1fr); gap:10px; padding:10px; }
+    main section:first-child { grid-row:auto; min-height:min(58vh,420px); }
+    #chat { max-height:240px; }
+    #world-panel { grid-row:1; min-height:0; }
+    #world-panel canvas { width:min(100%,350px); height:auto; }
+    .mobile-chat-link { display:inline; }
+    main section:nth-child(3) { min-height:480px; }
+    .kpi { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .inputrow { gap:6px; }
+    #send, #teach-send { padding:0 13px; }
+  }
+  @media (max-width:420px) {
+    header h1 { font-size:15px; }
+    .logo { width:30px; height:30px; }
+    section { padding:12px; }
+    #controls { gap:5px; }
+    #controls button { font-size:11px; padding:8px 9px; }
+    .chip { font-size:11px; padding:5px 8px; }
   }
 </style>
 </head>
@@ -138,60 +184,73 @@
 <header>
   <div class="logo">M</div>
   <div>
-    <h1>METARGON NEST</h1>
-    <div class="sub">interactive home for the Academy student agent</div>
+    <h1>METARGON</h1>
+    <div class="sub">tek öğrenen yapay zekâ · sohbet · bellek · görevler</div>
   </div>
   <div class="head-right">
-    <span id="api-badge">API: …</span>
-    <span id="status-pill">idle</span>
+    <span id="api-badge">Sohbet: …</span>
+    <span id="status-pill">Beklemede</span>
   </div>
 </header>
-<div id="notice-bar"></div>
+<div id="notice-bar" role="status"></div>
+<div class="task-bar" aria-label="Simülasyon görevi">
+  <div>
+    <div id="challenge">Simülasyon görevi</div>
+    <div id="task-progress" role="status">Başlamak için D1 görevini dene.</div>
+  </div>
+  <div id="controls">
+    <button id="task-start" class="task-primary" data-op="start">▶ D1 görevini başlat</button>
+    <button id="task-step" data-op="step">Tek adım</button>
+    <button id="task-pause" data-op="pause" disabled>Duraklat</button>
+  </div>
+</div>
 <main>
-  <section>
-    <h2><span class="dot"></span>Conversation</h2>
+  <section id="conversation-panel">
+    <h2><span class="dot"></span>Sohbet</h2>
     <div id="chat"></div>
     <div class="chips" id="chips">
-      <button class="chip" data-text="Hello, Metargon!">👋 Hello</button>
-      <button class="chip" data-text="What do you remember?">🧠 What do you remember?</button>
-      <button class="chip" data-text="Show me your current hypothesis">🔬 Current hypothesis</button>
-      <button class="chip" data-text="Open door D1">🚪 Open door D1</button>
-      <button class="chip" data-text="Try a harder challenge">🔥 Harder challenge</button>
-      <button class="chip" data-text="Why did you do that?">❓ Why?</button>
-      <button class="chip" data-text="Save progress">💾 Save</button>
+      <button class="chip" data-text="Merhaba!">👋 Selam</button>
+      <button class="chip" data-text="Ne hatırlıyorsun?">🧠 Ne hatırlıyorsun?</button>
+      <button class="chip" data-text="Öğret: Rust'ta Vec nedir? => Vec, boyutu dinamik büyüyebilen bir dizidir.">📚 Örnekle öğret</button>
+      <button class="chip" data-text="Şu anki hipotezini göster">🔬 Neyi araştırıyorsun?</button>
+      <button class="chip" data-text="D1 kapısını aç">🚪 D1 görevi seç</button>
+      <button class="chip" data-text="Daha zor bir görev dene">🔥 Zor görev</button>
+      <button class="chip" data-text="Bunu neden yaptın?">❓ Neden?</button>
+      <button class="chip" data-text="İlerlemeyi kaydet">💾 Kaydet</button>
     </div>
     <div class="inputrow">
-      <input id="input" placeholder="Talk to Metargon…" autocomplete="off">
-      <button id="send">Send</button>
-    </div>
-    <div id="controls">
-      <button data-op="start">▶ Start</button>
-      <button data-op="pause">⏸ Pause</button>
-      <button data-op="continue">⏯ Continue</button>
-      <button data-op="step">⏭ Single-step</button>
-      <button data-op="stop">⏹ Stop</button>
-      <button data-op="reset">↺ Reset episode</button>
-      <button data-op="save">💾 Save</button>
-      <button data-op="restore">📂 Restore</button>
-      <button data-op="fresh">✨ Fresh start</button>
+      <textarea id="input" rows="1" placeholder="METARGON’a yaz… · Shift+Enter ile yeni satır" autocomplete="off" aria-label="METARGON ile sohbet et"></textarea>
+      <button id="send">Gönder</button>
     </div>
   </section>
 
-  <section>
-    <h2><span class="dot"></span>Live World</h2>
-    <div id="challenge">No challenge yet — press Start or ask for a door.</div>
-    <div id="world"><canvas id="cv" width="420" height="300"></canvas></div>
+  <section id="world-panel">
+    <div class="world-heading">
+      <h2><span class="dot"></span>Görev Alanı</h2>
+      <a class="mobile-chat-link" href="#conversation-panel">Sohbete geç</a>
+    </div>
+    <div id="world"><canvas id="cv" width="420" height="300" aria-label="Simülasyon ızgarası"></canvas></div>
     <div id="world-meta"></div>
+    <details class="world-options">
+      <summary>Diğer görev seçenekleri</summary>
+      <div id="extra-controls">
+        <button data-op="stop">Durdur</button>
+        <button data-op="reset">Bölümü sıfırla</button>
+        <button data-op="save">İlerlemeyi kaydet</button>
+        <button data-op="restore">Geri yükle</button>
+        <button data-op="fresh">Akademi’yi sıfırla</button>
+      </div>
+    </details>
   </section>
 
   <section>
-    <h2><span class="dot"></span>Learning &amp; Memory</h2>
+    <h2><span class="dot"></span>Öğrenme ve Hafıza</h2>
     <div id="memory"></div>
     <div class="teach-panel">
-      <h3>🧑‍🏫 Teaching</h3>
+      <h3>🧑‍🏫 Görev için yol göster</h3>
       <div class="inputrow">
-        <input id="teach-input" placeholder='e.g. "try switch S1" · "load P1" · "door D2"' autocomplete="off">
-        <button id="teach-send">Guide</button>
+        <input id="teach-input" placeholder='Örn: "S1 anahtarını dene" · "P1 plakasını boşalt"' autocomplete="off" aria-label="Görev için ipucu ver">
+        <button id="teach-send">Yol göster</button>
       </div>
       <div id="teach-area" class="teach-area"></div>
     </div>
@@ -204,8 +263,21 @@ const chat = $("chat"), input = $("input"), memo = $("memory"),
       pill = $("status-pill"), badge = $("api-badge"), notice = $("notice-bar"),
 
       challengeEl = $("challenge"), meta = $("world-meta"), cv = $("cv"),
+      progress = $("task-progress"), startButton = $("task-start"),
+      stepButton = $("task-step"), pauseButton = $("task-pause"),
       teachInput = $("teach-input"), teachArea = $("teach-area");
-let state = null, sending = false, apiMode = "…";
+const extraControls = document.querySelectorAll("#extra-controls button");
+const taskLabels = {"open door D1":"D1 kapısını aç", "open door D2":"D2 kapısını aç",
+  "reach the goal":"Hedefe ulaş", "reach the goal in the training academy":"Hedefe ulaş",
+  "easy challenge":"Kolay görev", "hard challenge":"Zor görev", "new challenge":"Yeni görev"};
+const actionLabels = {control_start:"Görev başladı.", control_pause:"Görev duraklatıldı.",
+  control_continue:"Görev sürüyor.", control_step:"Tek adım istendi.",
+  control_stop:"Görev durduruldu.", control_reset:"Bölüm sıfırlandı.",
+  persistence_save:"İlerleme kaydedildi.", persistence_fresh:"Akademi sıfırlandı."};
+const moveLabels = {N:"Yukarı", E:"Sağa", S:"Aşağı", W:"Sola", Toggle:"Anahtarı değiştir",
+  PushN:"Yukarı it", PushE:"Sağa it", PushS:"Aşağı it", PushW:"Sola it"};
+let state = null, sending = false, controlling = false, polling = false, chatStarted = false;
+let apiMode = null, dialogueModel = null, loadingConfig = false, operationNotice = "";
 
 function esc(s){
   return String(s == null ? "" : s)
@@ -219,6 +291,7 @@ function addMsg(kind, text){
   el.textContent = text;
   chat.appendChild(el);
   chat.scrollTop = chat.scrollHeight;
+  return el;
 }
 
 function setNotice(text){
@@ -232,100 +305,167 @@ async function post(path, body){
     headers:{"Content-Type":"application/json"},
     body: JSON.stringify(body||{})
   });
-  if(!r.ok) throw new Error("HTTP " + r.status);
+  if(!r.ok){
+    const error = await r.json().catch(() => ({}));
+    throw new Error(error.error || "HTTP " + r.status);
+  }
   return r.json();
 }
 
 async function send(){
   const text = input.value.trim();
-  if(!text || sending) return;
-  sending = true; $("send").disabled = true;
+  if(!text || sending || controlling) return;
+  chatStarted = true;
+  sending = true;
+  updateControls();
   addMsg("user", text);
   input.value = "";
 
-  addMsg("sys", "Metargon is thinking…");
+  const thinking = addMsg("sys", "METARGON düşünüyor…");
   try{
     const res = await post("/api/command", {text});
-    // replace the thinking line with the answer
-    const thinking = chat.querySelector(".msg.sys:last-of-type");
-    if(thinking) chat.removeChild(thinking);
-    const reply = (res && res.reply) || "I processed that, but have nothing to add yet.";
-    addMsg("bot", reply);
-    if(res && res.action_note) addMsg("action", res.action_note);
+    chat.removeChild(thinking);
+    if (res && res.reply) addMsg("bot", res.reply);
+    else if (!res || res.generation_error || !res.action_note) addMsg("sys", "Sohbet yanıtı alınamadı.");
+    if(res && res.action_note){
+      const selected = res.snapshot?.challenge;
+      const taskSelected = selected && /^(goal|challenge)_/.test(res.action || res.command?.intent || "");
+      const note = taskSelected
+        ? (taskLabels[selected.description] || selected.description) + " · Başlat’a bas."
+        : actionLabels[res.action] || res.action_note;
+      addMsg("action", note);
+    }
     if(res && res.snapshot) render(res.snapshot);
-    if(res && res.mode) reflectMode(res.mode);
   }catch(e){
-    addMsg("sys", "Connection to the NEST backend failed (" + e.message + "). Is the server still running?");
+    if(thinking.parentNode === chat) chat.removeChild(thinking);
+    if(!input.value) input.value = text;
+    addMsg("sys", "Mesaj gönderilemedi: " + e.message);
   }finally{
-    sending = false; $("send").disabled = false; input.focus();
+    sending = false;
+    updateControls();
+    input.focus();
   }
 
 }
 
-function reflectMode(mode){
-  apiMode = mode === "llm" ? "LLM" : "command";
-  badge.textContent = "mode: " + apiMode;
-  badge.className = mode === "llm" ? "llm" : "";
+function reflectMode(){
+  const labels = {local:"Yerel model", llm:"Dil modeli", command:"Komut modu"};
+  badge.textContent = "Sohbet: " + (dialogueModel ? "Yerel üretim" : labels[apiMode] || "bağlanıyor");
+  badge.title = dialogueModel || "";
+  badge.className = (apiMode === "llm" || apiMode === "local") ? "llm" : "";
 }
 
 async function control(op, params){
+  if(controlling || sending) return;
+  controlling = true;
+  operationNotice = "";
+  updateControls();
   try{
+    if((op === "start" || op === "step") && !state?.challenge){
+      render(await post("/api/control", {op:"new_challenge",
+        params:{focus_door:"D1", description:"open door D1"}}));
+    }
     const res = await post("/api/control", {op, params});
+    operationNotice = {save:"İlerleme kaydedildi.",
+      restore:"Kayıtlı ilerleme yüklendi.", reset:"Bölüm sıfırlandı.",
+      fresh:"Akademi sıfırlandı."}[op] || "";
     if(res && res.status !== undefined) render(res);
   }catch(e){
-    addMsg("sys", "Control failed: " + e.message);
+    operationNotice = "İşlem tamamlanamadı: " + e.message;
+    setNotice(operationNotice);
+  }finally{
+    controlling = false;
+    updateControls();
   }
 }
 
 async function tick(){
+  if(polling || controlling) return;
+  polling = true;
+  const previous = state;
   try{
     const r = await fetch("/api/state");
-    state = await r.json();
-    render(state);
-  }catch(e){ /* server momentarily unavailable */ }
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    const next = await r.json();
+    if(state === previous && !controlling) render(next);
+    if(apiMode) reflectMode();
+    else await loadConfig();
+  }catch(e){
+    badge.textContent = "Bağlantı kesildi";
+    badge.className = "";
+  }finally{
+    polling = false;
+  }
 }
 
 async function loadConfig(){
+  if(loadingConfig) return;
+  loadingConfig = true;
   try{
     const r = await fetch("/api/config");
+    if(!r.ok) throw new Error("HTTP " + r.status);
     const cfg = await r.json();
-    apiMode = cfg.api_mode || "none";
-    badge.textContent = "API: " + apiMode;
-  }catch(e){ badge.textContent = "API: ?"; }
+    apiMode = cfg.conversation_mode || cfg.api_mode || "command";
+    dialogueModel = cfg.dialogue_model;
+    reflectMode();
+    const pendingPrompt = !cfg.dialogue_model && (cfg.pending_rule_prompt || cfg.pending_relation_prompt);
+    if(!chatStarted && typeof pendingPrompt === "string" && pendingPrompt){
+      addMsg("bot", pendingPrompt);
+    }
+  }catch(e){ badge.textContent = "Sohbet: bağlantı yok"; }
+  finally{ loadingConfig = false; }
 }
 
-async function loadConfig(){
-  try{
-    const r = await fetch("/api/config");
-    const cfg = await r.json();
-    reflectMode(cfg.conversation_mode || cfg.api_mode || "command");
-  }catch(e){ badge.textContent = "API: ?"; }
+function updateControls(){
+  const running = state?.status === "running" && !state.world.finished;
+  const finished = state?.status === "finished" || state?.world.finished;
+  const busy = controlling || sending;
+  startButton.disabled = busy || running;
+  pauseButton.disabled = busy || !running;
+  stepButton.disabled = busy || running;
+  $("send").disabled = busy;
+  extraControls.forEach(button => { button.disabled = busy; });
+  startButton.textContent = controlling ? "Bekleniyor…" : running ? "Çalışıyor…" : finished ? "▶ Yeniden başlat"
+    : state?.world.steps ? "▶ Sürdür" : state?.challenge ? "▶ Başlat" : "▶ D1 görevini başlat";
 }
 
 function render(s){
-  pill.textContent = s.status;
-  pill.className = s.status;
-
-  if(s.challenge){
-    const focus = s.challenge.focus_door ? " · door " + s.challenge.focus_door : "";
-    challengeEl.innerHTML = "Challenge: <b>" + esc(s.challenge.description) + "</b>" + esc(focus);
-  }
-  setNotice(s.notice || (s.worker_error ? "worker error: " + s.worker_error : ""));
+  state = s;
+  const terminal = s.status === "finished" || s.world.finished;
+  const status = terminal ? "finished" : s.status === "paused" && !s.world.steps ? "ready" : s.status;
+  const statuses = {idle:"Beklemede", ready:"Hazır", running:"Çalışıyor", paused:"Duraklatıldı",
+    stopped:"Durduruldu", finished:"Tamamlandı"};
+  pill.textContent = statuses[status] || status;
+  pill.className = status;
+  const description = s.challenge?.description;
+  challengeEl.textContent = description ? "Görev · " + (taskLabels[description] || description) : "Simülasyon görevi";
+  const focus = s.challenge?.focus_door;
+  const doorOpened = focus && (s.opened_doors ? s.opened_doors.includes(focus) : s.world.doors?.[focus]);
+  const succeeded = focus ? doorOpened : (s.episode_success ?? s.world.finished);
+  const outcome = succeeded ? (focus ? focus + " kapısı açıldı" : "Hedefe ulaşıldı")
+    : (focus ? focus + " kapısı açılamadı" : "Hedefe ulaşılamadı");
+  const result = terminal ? outcome + " · " + s.world.steps + " adım"
+    : doorOpened ? focus + " kapısı açıldı · " + s.world.steps + " adım"
+    : s.world.steps ? s.world.steps + " adım · " + (moveLabels[s.world.last_action] || "Ajan ilerliyor")
+    : description ? "Görev hazır. Başlat’a veya Tek adım’a bas." : "Başlamak için D1 görevini dene.";
+  if(progress.textContent !== result) progress.textContent = result;
+  progress.className = terminal ? (succeeded ? "success" : "incomplete") : "";
+  updateControls();
+  setNotice(s.notice || (s.worker_error ? "Görev durdu: " + s.worker_error : operationNotice));
 
   drawWorld(s.world);
   meta.innerHTML = s.world.present
-    ? `steps ${s.world.steps}/${s.world.max_steps} · last <span class="ev">${esc(s.world.last_action||"–")}</span>` +
-      (s.world.finished ? " · finished" :
-       (s.world.last_events.length ? " · " + s.world.last_events.map(e=>e.join(" ")).map(esc).join(", ") : " · exploring"))
-    : "no environment yet — press Start";
-  renderMemory(s.memory, s.trace);
+    ? `Adım ${s.world.steps}/${s.world.max_steps} · son hareket <span class="ev">${esc(moveLabels[s.world.last_action]||s.world.last_action||"—")}</span>` +
+      (s.world.last_events.length ? " · " + s.world.last_events.map(e=>`${e[0]} ${e[1]==="open"?"açıldı":e[1]==="close"?"kapandı":e[1]}`).map(esc).join(", ") : "")
+    : "Henüz ortam yüklenmedi — Başlat'a bas.";
+  renderMemory(s.memory, s.trace, s.personal_memory);
   renderTeaching(s.teaching);
 }
 
 function drawWorld(w){
   const ctx = cv.getContext("2d");
   ctx.clearRect(0,0,cv.width,cv.height);
-  if(!w.present){ ctx.fillStyle="#93a5c4"; ctx.font="14px sans-serif"; ctx.fillText("No world loaded.",40,150); return; }
+  if(!w.present){ ctx.fillStyle="#93a5c4"; ctx.font="14px sans-serif"; ctx.fillText("Henüz dünya yüklenmedi.",40,150); return; }
   const CW=60, CH=60, OX=0, OY=0;
   ctx.font = "bold 16px sans-serif";
   for(let x=0;x<7;x++) for(let y=0;y<5;y++){
@@ -361,34 +501,48 @@ function drawWorld(w){
     ctx.fillStyle="#0a1019"; ctx.fillText(o, OX+c[0]*CW+18, OY+c[1]*CH+36);
   }
   const [px,py] = w.pos;
-  ctx.fillStyle = "#5ec8ff"; ctx.beginPath(); ctx.arc(OX+px*CW+CW/2, OY+py*CH+CH/2, 15, 0, 7); ctx.fill();
+  ctx.fillStyle = "#5ec8ff"; ctx.beginPath(); ctx.arc(OX+px*CW+CW/2, OY+py*CH+CH/2, 17, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#e6eefb"; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle="#062033"; ctx.font="bold 14px sans-serif"; ctx.fillText("M", OX+px*CW+17, OY+py*CH+35);
 }
 
-function renderMemory(m, tr){
+function renderMemory(m, tr, personal){
   if(!m) return;
   const st = m.stats||{};
-  let html = '<div class="kpi">';
-  html += `<div><b>${st.verified||0}</b><span>verified</span></div>`;
-  html += `<div><b>${st.contradicted||0}</b><span>contradicted</span></div>`;
-  html += `<div><b>${(st.hypothesis||0)+(st.predicted||0)}</b><span>uncertain</span></div>`;
-  html += `<div><b>${m.generated||0}</b><span>generated</span></div></div>`;
+  let html = '';
+  if(personal){
+    const name = personal.identity && personal.identity.name;
+    html += `<div class="teach-item"><b>Kişisel hafıza</b> · ad: ${esc(name||"henüz öğretilmedi")} · `+
+            `${personal.fact_count||0} öğrenilen not</div>`;
+    (personal.recent_facts||[]).slice().reverse().forEach(f=>{
+      const old = f.status === "superseded";
+      const label = f.correction ? "düzeltme" : "senden";
+      const state = old ? "sonraki düzeltmeyle değiştirildi" : "doğrulanmamış not";
+      html += `<div class="teach-item"><b>${label}</b> · ${esc(f.text||"")}`+
+              `<span class="muted"> · ${state}</span></div>`;
+    });
+  }
+  html += '<div class="kpi">';
+  html += `<div><b>${st.verified||0}</b><span>doğrulanmış</span></div>`;
+  html += `<div><b>${st.contradicted||0}</b><span>çürütülmüş</span></div>`;
+  html += `<div><b>${(st.hypothesis||0)+(st.predicted||0)}</b><span>belirsiz</span></div>`;
+  html += `<div><b>${m.generated||0}</b><span>üretilen</span></div></div>`;
   (m.hypotheses||[]).slice(0,30).forEach(h=>{
     const conf = Math.round((h.confidence||0)*100);
     const cls = "hyp " + (h.status==="verified"?"verified":h.status==="contradicted"?"contradicted":h.status==="predicted"?"predicted":"");
     html += `<div class="${cls}">` +
-      `<div class="hyp-top"><span>door ${esc(h.door)}</span><span class="tag">[${esc(h.status)}]</span></div>` +
+      `<div class="hyp-top"><span>${esc(h.door)} kapısı</span><span class="tag">[${esc(h.status)}]</span></div>` +
       `<div class="ant">${esc(h.antecedent_text||"(empty)")}</div>` +
       `<div class="bar"><i style="width:${conf}%"></i></div>` +
-      `<div class="trace">support ${h.sup} · contradiction ${h.con} · confidence ${conf}%` +
-      (h.from_earlier_episodes ? " · from earlier episodes" : "") +
+      `<div class="trace">destek ${h.sup} · çelişki ${h.con} · güven ${conf}%` +
+      (h.from_earlier_episodes ? " · önceki bölümlerden" : "") +
       `</div></div>`;
   });
   if(tr){
-    html += '<div class="trace" style="margin-top:10px">memory actions: '+((tr.memory_actions||0))+
-           ' · correct '+(tr.memory_correct||0)+' · incorrect '+(tr.memory_incorrect||0)+
-           ' · hypothesis retrievals '+(tr.hypothesis_retrieved||0)+
-           ' · cross-epoch transfer '+(tr.cross_epoch_transfer_retrieved||0)+'</div>';
+    html += '<div class="trace" style="margin-top:10px">hafıza eylemleri: '+((tr.memory_actions||0))+
+           ' · doğru '+(tr.memory_correct||0)+' · yanlış '+(tr.memory_incorrect||0)+
+           ' · hipotez çağırma '+(tr.hypothesis_retrieved||0)+
+           ' · dönemler arası aktarım '+(tr.cross_epoch_transfer_retrieved||0)+'</div>';
   }
   memo.innerHTML = html;
 }
@@ -397,49 +551,63 @@ function renderTeaching(t){
   if(!t) return;
   const st = t.stats||{};
   const d = t.memory_delta||{};
-  let html = `<div class="teach-delta">guidance applied: ${st.guidance_applied||0} · claims: ${st.claims_added||0} · `+
-             `hypotheses ${(d.before||{}).hypotheses||0} → ${(d.after||{}).hypotheses||0} · `+
-             `verified ${(d.before||{}).verified||0} → ${(d.after||{}).verified||0}</div>`;
+  let html = `<div class="teach-delta">yol gösterme: ${st.guidance_applied||0} · tahmin: ${st.claims_added||0} · `+
+             `hipotez ${(d.before||{}).hypotheses||0} → ${(d.after||{}).hypotheses||0} · `+
+             `doğrulanan ${(d.before||{}).verified||0} → ${(d.after||{}).verified||0}</div>`;
   (t.inputs||[]).slice(-4).reverse().forEach(inp=>{
     const atoms = (inp.atoms||[]).map(a=>a.join(" ")).join(", ") || "";
-    html += `<div class="teach-item"><b>${esc(inp.kind)}:</b> ${esc(inp.label||atoms)}`+
-            `<span class="muted"> · door ${esc(inp.door||"—")}</span></div>`;
+    const kinds = {guidance:"yol gösterme", claim:"tahmin", objective:"hedef", novelty:"yenilik"};
+    html += `<div class="teach-item"><b>${esc(kinds[inp.kind]||inp.kind)}:</b> ${esc(inp.label||atoms)}`+
+            `<span class="muted"> · kapı ${esc(inp.door||"—")}</span></div>`;
   });
   (t.objectives||[]).slice(-2).reverse().forEach(o=>{
-    html += `<div class="teach-item"><b>objective:</b> ${esc(o.text)}</div>`;
+    html += `<div class="teach-item"><b>hedef:</b> ${esc(o.text)}</div>`;
   });
   (t.experiments_tail||[]).slice(-4).reverse().forEach(e=>{
-    html += `<div class="teach-item"><b>experiment:</b> ${esc(e.action)} → ${esc(e.door)} ${esc(e.event)}</div>`;
+    const event = e.event === "open" ? "açıldı" : e.event === "close" ? "kapandı" : e.event;
+    html += `<div class="teach-item"><b>deney:</b> ${esc(e.action)} → ${esc(e.door)} ${esc(event)}</div>`;
   });
-  teachArea.innerHTML = html || '<div class="muted">No teaching yet — give guidance, a claim, or an objective.</div>';
+  teachArea.innerHTML = html || '<div class="muted">Henüz ipucu yok — bir anahtarı denemesini söyle ya da bir kapı kuralı tahmin et.</div>';
 }
 
 async function teachSend(){
   const text = teachInput.value.trim();
-  if(!text) return;
+  if(!text || $("teach-send").disabled) return;
+  $("teach-send").disabled = true;
   teachInput.value = "";
   try{
     const res = await post("/api/teaching", {kind:"hint", text});
-    if(res && res.teaching) renderTeaching(res.teaching);
+    if(res && res.teaching){
+      operationNotice = "İpucu kaydedildi. Ajan yeni adımlarında bunu değerlendirecek.";
+      render(res);
+    }
   }catch(e){
-    addMsg("sys", "Teaching hint not accepted: " + e.message);
+    if(!teachInput.value) teachInput.value = text;
+    operationNotice = "İpucu kaydedilemedi: " + e.message;
+    setNotice(operationNotice);
+  }finally{
+    $("teach-send").disabled = false;
   }
 }
 
 $("send").onclick = send;
-input.addEventListener("keydown", e=>{ if(e.key==="Enter") send(); });
+input.addEventListener("keydown", e=>{
+  if(e.key==="Enter" && !e.shiftKey && !e.isComposing){
+    e.preventDefault();
+    send();
+  }
+});
 $("teach-send").onclick = teachSend;
 teachInput.addEventListener("keydown", e=>{ if(e.key==="Enter") teachSend(); });
-document.querySelectorAll("#controls button").forEach(b=>{
+[startButton, stepButton, pauseButton, ...extraControls].forEach(b=>{
   b.onclick = ()=> control(b.dataset.op);
 });
 document.querySelectorAll("#chips .chip").forEach(c=>{
   c.onclick = ()=>{ input.value = c.dataset.text; send(); };
 });
 
-addMsg("bot", "Hello! I'm Metargon. Ask me anything — or say 'help'.");
 loadConfig();
-setInterval(tick, 250);
+setInterval(tick, 150);
 tick();
 
 // test hook (used by frontend smoke harness; harmless in production)

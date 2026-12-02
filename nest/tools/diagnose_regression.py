@@ -39,6 +39,9 @@ EVAL_EPS = 3
 MAX_STEPS = 80
 SEED_BASE = 90000
 SEED_STRIDE = 37
+DIVERGENCE_ARMS = ("trained_full_thr1", "trained_no_memory_content",
+                   "trained_memory_muted", "trained_full_thr2", "trained_bounded_probe",
+                   "trained_configuration_search")
 
 
 # ---------------------------------------------------------------------------
@@ -99,12 +102,14 @@ MUTATIONS = {
 }
 
 
-def make_session(seed, thr):
+def make_session(seed, thr, *, probe_bounded=False, explore_after_failed_probe=False):
     kw = dict(memory_episode_scoped=True,
               memory_min_verified_epochs_for_transfer=thr,
               memory_atom_transfer=True,
               probe_bank_reuse=True,
-              probe_reset_per_episode=True)
+              probe_reset_per_episode=True,
+              probe_bounded=probe_bounded,
+              explore_after_failed_probe=explore_after_failed_probe)
     return NestSession(storage=NestStorage(Path(tempfile.mkdtemp())),
                        seed=seed, agent_kwargs=kw)
 
@@ -144,8 +149,10 @@ def run_episodes(agent, episodes, collect_probe=True):
     return rows
 
 
-def arm(seed, thr, train_eps, eval_eps, mutations=()):
-    sess = make_session(seed, thr)
+def arm(seed, thr, train_eps, eval_eps, mutations=(), *, probe_bounded=False,
+        explore_after_failed_probe=False):
+    sess = make_session(seed, thr, probe_bounded=probe_bounded,
+                        explore_after_failed_probe=explore_after_failed_probe)
     agent = sess.agent
     ctx = {"rng0": agent.rng.getstate()}
     if train_eps:
@@ -209,6 +216,10 @@ def run_seed(seed, pairs):
         for name, (thr, tr, muts) in arm_specs.items():
             key = f"{tag}/{name}"
             out["arms"][key] = arm(seed, thr, tr, eval_eps, mutations=muts)
+        out["arms"][f"{tag}/trained_bounded_probe"] = arm(
+            seed, 1, train_eps, eval_eps, probe_bounded=True)
+        out["arms"][f"{tag}/trained_configuration_search"] = arm(
+            seed, 1, train_eps, eval_eps, probe_bounded=True, explore_after_failed_probe=True)
     return out
 
 
@@ -248,11 +259,10 @@ def main(argv=None):
               "pairs": {}}
     for tag in pairs:
         report["pairs"][tag] = {}
-        for name in ("fresh", "trained_full_thr1", "trained_no_memory_content",
-                     "trained_memory_muted", "trained_explore_state_reset",
-                     "trained_counters_reset", "trained_rng_reset",
-                     "trained_full_thr2"):
-            key = f"{tag}/{name}"
+        for key in per_seed[SEED_BASE]["arms"]:
+            pair, name = key.split("/", 1)
+            if pair != tag:
+                continue
             succ = [per_seed[s]["arms"][key]["success"] for s in per_seed]
             mem_actions = [per_seed[s]["arms"][key]["trace"]["memory_actions"]
                            for s in per_seed]
@@ -277,8 +287,7 @@ def main(argv=None):
     for tag in pairs:
         fresh = s0["arms"][f"{tag}/fresh"]["first_divergence_actions"]
         report["pairs"][tag]["fresh_actions"] = fresh
-        for name in ("trained_full_thr1", "trained_no_memory_content",
-                     "trained_memory_muted", "trained_full_thr2"):
+        for name in DIVERGENCE_ARMS:
             other = s0["arms"][f"{tag}/{name}"]["first_divergence_actions"]
             div = first_divergence(fresh, other)
             report["pairs"][tag][f"first_divergence_{name}"] = div
@@ -309,18 +318,15 @@ def _print_report(report):
               f"(train {report['trains'][0] if tag=='T1E1' else report['trains'][1]}, "
               f"eval {report['tests'][0] if tag=='T1E1' else report['tests'][1]}) --")
         print(f"{'arm':26s} {'succ':>6s} {'memAct':>7s} {'retr':>6s} {'ver':>4s} {'con':>4s} {'unc':>4s}")
-        for name in ("fresh", "trained_full_thr1", "trained_no_memory_content",
-                     "trained_memory_muted", "trained_explore_state_reset",
-                     "trained_counters_reset", "trained_rng_reset",
-                     "trained_full_thr2"):
-            a = arms[name]
+        for name, a in arms.items():
+            if not isinstance(a, dict):
+                continue  # Action traces are stored alongside arm metrics.
             print(f"{name:26s} {a['success_mean']:6.2f} {a['memory_actions_mean']:7.1f} "
                   f"{a['retrieved_mean']:6.1f} {a['memory']['verified']:4.0f} "
                   f"{a['memory']['contradicted']:4.0f} {a['memory']['hypothesis']+a['memory']['predicted']:4.0f}")
         if "fresh_actions" in arms:
             print("  probe-source hist (fresh):", arms["fresh_actions"])
-        for name in ("trained_full_thr1", "trained_no_memory_content",
-                     "trained_memory_muted", "trained_full_thr2"):
+        for name in DIVERGENCE_ARMS:
             key = f"first_divergence_{name}"
             if key in arms:
                 print(f"  first ACTION divergence (true environment actions) fresh vs {name}: {arms[key]}")

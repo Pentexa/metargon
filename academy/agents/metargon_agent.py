@@ -18,15 +18,19 @@ import random
 from collections import deque
 from typing import Optional
 
-from .common import atoms_from_observation, belief_from_obs, state_key, valid_actions
+from .common import (
+    atoms_from_observation, belief_from_obs, setting_key, state_key, valid_actions,
+)
 from .memory import CompositionalMemory, consequence_key
 from .planner import (
-    atoms_of_state, plan_to_atoms, plan_to_pos, target_feasible,
+    atoms_of_state, components, plan_to_atoms, plan_to_brace_door, plan_to_pos, plan_to_untried_setting,
+    target_feasible,
 )
 from ..envs.gridworld import public_next
 
 MAX_EXPANSIONS = 1500
 PROBE_MAX_PLANS = 4
+MEMORY_PROBE_SOURCES = frozenset({"hypothesis", "bank", "atom_single", "atom_pair"})
 
 
 def _vocabulary_singles() -> list:
@@ -98,7 +102,9 @@ class MetargonAcademyAgent:
                  probe_bank_reuse: bool = False,
                  memory_episode_scoped: bool = False,
                  memory_min_verified_epochs_for_transfer: int = 2,
-                 memory_factory=None):
+                 memory_factory=None,
+                 probe_bounded: bool = False,
+                 explore_after_failed_probe: bool = False):
         self.seed = seed
         self.rng = random.Random(seed)
         self.replay_enabled = replay_enabled
@@ -146,6 +152,8 @@ class MetargonAcademyAgent:
         self.planner_max_expand = planner_max_expand
         self.probe_max_plans = probe_max_plans
         self.probe_timeout = probe_timeout
+        self.probe_bounded = probe_bounded
+        self.explore_after_failed_probe = explore_after_failed_probe
         self.plan_cache = {}
         self.plan_cache_hits = 0
         self.geom = None
@@ -154,6 +162,12 @@ class MetargonAcademyAgent:
         self.far_anchor = {}
         self.passed = {}
         self.pending_probe = {}
+        self._probe_observations: dict[str, int] = {}
+        self._exploring_doors: set[str] = set()
+        self._seek_plate_change = False
+        self._seen_settings: set[tuple] = set()
+        self._tested_settings: set[tuple] = set()
+        self._last_setting: tuple | None = None
         self.planner_ops = 0
         self.plan_calls = 0
         self.steps = 0
@@ -197,6 +211,12 @@ class MetargonAcademyAgent:
         self.belief = None
         self.last_obs = None
         self.pending_probe = {}
+        self._probe_observations.clear()
+        self._exploring_doors.clear()
+        self._seek_plate_change = False
+        self._seen_settings.clear()
+        self._tested_settings.clear()
+        self._last_setting = None
         self._comp_cache = (None, None)
         self._goal_infeasible = {}
         self._steps_since_goal_check = 0
@@ -321,7 +341,7 @@ class MetargonAcademyAgent:
                     cells.append(self.belief.objs[atom[2]])
         return cells
 
-    def _first_preserving_action(self, state, target) -> Optional[str]:
+    def _first_preserving_action(self, state, target, *, require_preserving=False) -> Optional[str]:
         """When a probe antecedent already holds, the door can open on the
         next transition. Return an action whose resulting public state
         still satisfies the antecedent (so the condition is not broken),
@@ -341,7 +361,7 @@ class MetargonAcademyAgent:
                     for c in targets)
             if best_d is None or d < best_d:
                 best, best_d = a, d
-        return best if best is not None else (valid[0] if valid else None)
+        return best if best is not None else (valid[0] if valid and not require_preserving else None)
 
     def _protected_atoms(self) -> frozenset:
         """Atoms believed to keep an open, *not-yet-passed* door open.
@@ -457,7 +477,60 @@ class MetargonAcademyAgent:
             out.append((door, s, 1, "novel_single"))
         return out
 
-    def _choose_probe(self):
+    def _exploration_plan(self, on_expand):
+        current = setting_key(self.belief)
+        if current == self._last_setting and current not in self._tested_settings:
+            # A delayed rule can open on the second action with the same setting.
+            hold = self._first_preserving_action(
+                self.belief, atoms_of_state(self.belief), require_preserving=True)
+            if hold is not None:
+                return [hold]
+
+        protected = self._protected_atoms()
+        # Protection is a learned assumption. Recheck it when it rules out
+        # every new experiment under current observations.
+        protections = (protected, frozenset()) if protected else (protected,)
+        if self._seek_plate_change:
+            plate_changes = (True, None)
+        elif any(load != "none" for load in self.belief.plate_load.values()):
+            # Try different switches with the new load before undoing it.
+            plate_changes = (False, None)
+        else:
+            plate_changes = (None,)
+        occupied_doors = tuple(cell for door, cell in self.geom.door_cell.items()
+                               if self.belief.door_open[door] and cell in self.belief.objs.values())
+        for plate_change in plate_changes:
+            for constraints in protections:
+                self.plan_calls += 1
+                plan = plan_to_untried_setting(
+                    self.belief, self._tested_settings, self.geom, constraints,
+                    self.planner_max_expand, on_expand, plate_change=plate_change,
+                    keep_occupied=occupied_doors if plate_change else ())
+                if plan is not None:
+                    return self._keep_plate_route_open(plan, on_expand) if plate_change else plan
+        return None
+
+    def _keep_plate_route_open(self, plan, on_expand):
+        """Keep a return route from the plate even if its load closes a door."""
+        end = self.belief
+        for action in plan:
+            end = public_next(end, action, self.geom)
+        for door, cell in self.geom.door_cell.items():
+            if not self.belief.door_open[door] or cell in self.belief.objs.values():
+                continue
+            # Is this doorway the only geometric connection back to the goal?
+            door_states = {d: d != door for d in self.geom.door_cell}
+            regions = components(end._replace(door_open=door_states), self.geom)
+            if regions.get(end.pos) == regions.get(self.geom.goal):
+                continue
+            self.plan_calls += 1
+            brace = plan_to_brace_door(self.belief, cell, self.geom,
+                                       self.planner_max_expand, on_expand)
+            if brace:
+                return brace
+        return plan
+
+    def _propose_probe(self):
         def on_expand():
             self.planner_ops += 1
         pattern = (self.belief.door_open["D1"], self.belief.door_open["D2"])
@@ -470,7 +543,7 @@ class MetargonAcademyAgent:
                 plan = self._plan_cached(self.belief, (), on_expand,
                                          to_pos=self.far_anchor[door])
                 if plan is not None:
-                    return plan, door
+                    return plan, door, None, None
         # 1. goal reachable under belief?
         self._steps_since_goal_check += 1
         if (pattern not in self._goal_infeasible
@@ -480,10 +553,14 @@ class MetargonAcademyAgent:
                                      to_pos=self.geom.goal)
             self._steps_since_goal_check = 0
             if plan is not None:
-                return plan, None
+                return plan, None, None, None
             self._goal_infeasible[pattern] = True
         if self.probe_vocab_disabled:
-            return None, None
+            return None, None, None, None
+        if self._exploring_doors:
+            plan = self._exploration_plan(on_expand)
+            if plan:
+                return plan, None, None, "new_setting"
         # 2. candidates grouped by priority:
         #    prio 0: hypothesis-backed antecedents (strongest information)
         #    prio 1: probes that require changing the world (novel info)
@@ -576,6 +653,14 @@ class MetargonAcademyAgent:
                 break
         if best is not None:
             plan, door, ante, _, src = best
+            return plan, door, ante, src
+        return None, None, None, None
+
+    def _record_probe(self, door, ante, src):
+        if src == "new_setting":
+            self.trace["source_new_setting"] = self.trace.get("source_new_setting", 0) + 1
+            self.trace["plans_used"] += 1
+        elif src is not None:
             key = f"source_{src}"
             if key not in self.trace:
                 key = "source_other"
@@ -583,16 +668,35 @@ class MetargonAcademyAgent:
             self.trace["plans_used"] += 1
             if src == "hypothesis":
                 self.trace["memory_actions"] += 1
-            self.pending_probe[door] = (ante, self.memory.step + self.probe_timeout, src)
+            pending = self.pending_probe.get(door)
+            if not (self.probe_bounded and pending is not None and pending[0] == ante):
+                # Replanning the same experiment must not extend its time budget.
+                self.pending_probe[door] = (ante, self.memory.step + self.probe_timeout, src)
+                self._probe_observations.pop(door, None)
             if self._collect_probe_log:
                 self.trace.setdefault("planned_probes", []).append(
                     [door, sorted(list(ante)), src])
-            return plan, door
-        return None, None
+
+    def _choose_probe(self):
+        plan, door, ante, src = self._propose_probe()
+        self._record_probe(door, ante, src)
+        return plan, door
 
     # -- interface -------------------------------------------------------
-    def act(self, obs) -> str:
+    def act(self, obs, *, choose_action=None) -> str | None:
         self._sync(obs)
+        if choose_action is not None:
+            options = tuple(valid_actions(self.belief, self.geom))
+            if not options:
+                return None
+            plan, door, ante, src = self._propose_probe()
+            suggestion = plan[0] if plan and plan[0] in options else None
+            action = choose_action(obs, self.geom, options, suggestion)
+            if action not in options:
+                raise ValueError("task model selected an invalid action")
+            if action == suggestion:
+                self._record_probe(door, ante, src)
+            return action
         plan, _ = self._choose_probe()
         if plan:
             return plan[0]
@@ -607,6 +711,20 @@ class MetargonAcademyAgent:
         before_atoms = atoms_from_observation(obs_before)
         after_obs = result.observation
         after_atoms = atoms_from_observation(after_obs)
+        repeated_toggle = False
+        plates_empty = False
+        if self.explore_after_failed_probe and result.valid:
+            current = setting_key(after_obs)
+            repeated_toggle = action == "Toggle" and current in self._seen_settings
+            plates_empty = all(load == "none" for load in after_obs.plate_load.values())
+            if after_obs.plate_load != obs_before.plate_load:
+                self._seek_plate_change = False
+            self._seen_settings.add(current)
+            if repeated_toggle and self._exploring_doors and plates_empty:
+                self._seek_plate_change = True
+            if current == self._last_setting:
+                self._tested_settings.add(current)
+            self._last_setting = current
         # door events from the public observation stream
         event_happened = False
         for door in self.geom.door_cell:
@@ -623,6 +741,10 @@ class MetargonAcademyAgent:
                     if src == "hypothesis":
                         self.trace["memory_correct"] += 1
                 self.pending_probe.pop(door, None)
+                self._probe_observations.pop(door, None)
+                self._exploring_doors.discard(door)
+                if not self._exploring_doors:
+                    self._seek_plate_change = False
             elif before_open and not after_open:
                 self.memory.observe_event(before_atoms, door, False, after_atoms)
                 event_happened = True
@@ -641,11 +763,31 @@ class MetargonAcademyAgent:
                 self.memory.observe_maintain(after_atoms, door)
         self.memory.step_advance()
         for door, (ante, deadline, _src) in list(self.pending_probe.items()):
-            if self.memory.step >= deadline:
+            if repeated_toggle:
+                # Alternating two probes bypasses their individual deadlines.
+                # Switch to tests of whole settings, including plate load.
+                self._exploring_doors.add(door)
+                self._seek_plate_change |= plates_empty
+            no_opening = False
+            if self.probe_bounded and result.valid:
+                # Give a delayed door multiple valid transitions with the
+                # proposed condition in place before moving on.
+                if ante <= after_atoms:
+                    observations = self._probe_observations.get(door, 0) + 1
+                    self._probe_observations[door] = observations
+                    no_opening = observations >= max(2, self.memory.contradict_window)
+                else:
+                    self._probe_observations.pop(door, None)
+            if no_opening or self.memory.step >= deadline:
                 self.tried[door].add(ante)
+                switch_probe_failed = no_opening and plates_empty and all(a[0] == "sw" for a in ante)
+                if self.explore_after_failed_probe and (_src in MEMORY_PROBE_SOURCES or switch_probe_failed):
+                    self._exploring_doors.add(door)
+                    self._seek_plate_change |= switch_probe_failed
                 if _src == "hypothesis":
                     self.trace["memory_incorrect"] += 1
                 del self.pending_probe[door]
+                self._probe_observations.pop(door, None)
 
     def learn_from_experience(self, exp):
         """Offline reinforcement from replayed evidence: existing
@@ -723,6 +865,14 @@ class MetargonAcademyAgent:
             "planner_max_expand": self.planner_max_expand,
             "probe_max_plans": self.probe_max_plans,
             "probe_timeout": self.probe_timeout,
+            "probe_bounded": self.probe_bounded,
+            "probe_observations": dict(self._probe_observations),
+            "explore_after_failed_probe": self.explore_after_failed_probe,
+            "exploring_doors": sorted(self._exploring_doors),
+            "seek_plate_change": self._seek_plate_change,
+            "seen_settings": sorted(self._seen_settings),
+            "tested_settings": sorted(self._tested_settings),
+            "last_setting": self._last_setting,
             "tried": {
                 d: [sorted(list(ante)) for ante in t]
                 for d, t in self.tried.items()
@@ -773,6 +923,18 @@ class MetargonAcademyAgent:
         self.planner_max_expand = state["planner_max_expand"]
         self.probe_max_plans = state["probe_max_plans"]
         self.probe_timeout = state["probe_timeout"]
+        self.probe_bounded = bool(state.get("probe_bounded", self.probe_bounded))
+        self._probe_observations = dict(state.get("probe_observations", {}))
+        self.explore_after_failed_probe = bool(state.get(
+            "explore_after_failed_probe", self.explore_after_failed_probe))
+        self._exploring_doors = set(state.get("exploring_doors", ()))
+        self._seek_plate_change = bool(state.get("seek_plate_change", False))
+        self._tested_settings = {tuple(map(tuple, setting))
+                                 for setting in state.get("tested_settings", ())}
+        self._seen_settings = {tuple(map(tuple, setting))
+                               for setting in state.get("seen_settings", self._tested_settings)}
+        last = state.get("last_setting")
+        self._last_setting = tuple(map(tuple, last)) if last is not None else None
         self.tried = {
             d: {frozenset(map(tuple, atoms)) for atoms in t}
             for d, t in state["tried"].items()

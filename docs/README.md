@@ -11,6 +11,9 @@ This directory contains the full documentation for the METARGON research project
 | [BENCHMARK_GUIDE.md](BENCHMARK_GUIDE.md) | Exactly how to reproduce every benchmark, ablation, evaluation, and test suite in the repository. |
 | [RESEARCH_INDEX.md](RESEARCH_INDEX.md) | An index of all research reports — milestones, versions, findings (positive and negative), and limitations. |
 | [RESEARCH_PROTOCOL.md](RESEARCH_PROTOCOL.md) | The project's research principles: pairing, baselines, pre-registration, and scientific honesty. |
+| [METARGON_LORA.md](METARGON_LORA.md) | METARGON, user memory, and current learning limits. |
+| [LOCAL_BRAIN.md](LOCAL_BRAIN.md) | Lora's from-scratch local Transformer, training data format, and current limits. |
+| [COMPACT_COGNITION.md](COMPACT_COGNITION.md) | Compact-cognition hypothesis, biological framing, evaluation measures, and development sequence. |
 
 ## Research reports (historical → latest)
 

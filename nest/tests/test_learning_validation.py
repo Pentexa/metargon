@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from pathlib import Path
 
@@ -24,10 +25,10 @@ class TestLearningValidationReport(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.report_path = _ROOT / "nest" / "diagnose_learning_report.json"
-        rc = diagnose_main(["--seeds", "2", "--json", str(cls.report_path)])
-        cls.rc = rc
-        cls.report = json.loads(cls.report_path.read_text(encoding="utf-8"))
+        with TemporaryDirectory() as directory:
+            report = Path(directory) / "report.json"
+            cls.rc = diagnose_main(["--seeds", "2", "--json", str(report)])
+            cls.report = json.loads(report.read_text(encoding="utf-8"))
 
     def test_runs_successfully(self):
         self.assertEqual(self.rc, 0)
@@ -45,12 +46,11 @@ class TestLearningValidationReport(unittest.TestCase):
             for k in ("verified", "contradicted", "uncertain", "generated"):
                 self.assertIn(k, r["memory"], f"{arm}.{k}")
 
-    def test_wipe_control_removes_influence(self):
+    def test_wipe_control_removes_prior_hypotheses(self):
         wiped = self.report["arms"]["train_wiped"]
         trained = self.report["arms"]["train_no_guidance"]
-        self.assertEqual(wiped["trace"]["memory_actions"], 0.0)
-        self.assertLess(wiped["trace"]["hypothesis_retrieved"],
-                        trained["trace"]["hypothesis_retrieved"])
+        self.assertEqual(wiped["memory"]["hypotheses_before_eval"], 0)
+        self.assertGreater(trained["memory"]["hypotheses_before_eval"], 0)
 
     def test_training_and_eval_separated(self):
         self.assertNotEqual(self.report["T_key"], self.report["E_key"])

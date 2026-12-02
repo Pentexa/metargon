@@ -5,10 +5,9 @@ Academy environment (`MechanismGrid`), and runs the same
 observe -> plan -> act -> learn cycle as the experiment harness. All
 control flow lives here; the HTTP layer only serializes snapshots.
 
-The agent is never scripted: every action comes from `agent.act(obs)`,
-every learning step from `agent.learn(...)`. Hidden rules are never
-passed to the agent; they exist only in the `EnvConfig` used to
-construct the environment.
+The Academy tools propose plans and track evidence after each move. A
+task-enabled local checkpoint chooses the move from the legal options.
+Hidden rules remain inside the environment's `EnvConfig`.
 """
 from __future__ import annotations
 
@@ -17,7 +16,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 from academy.agents.metargon_agent import MetargonAcademyAgent
 from academy.envs.gridworld import (
@@ -27,6 +26,7 @@ from academy.envs.tasks import EpisodeSpec, get_splits, make_episodes
 
 from .storage import NestStorage
 from .teaching import Teaching
+from .lora_memory import LoraMemory
 
 STATUS_IDLE = "idle"
 STATUS_RUNNING = "running"
@@ -41,7 +41,7 @@ HYPOTHESIS = "hypothesis"
 PREDICTED = "predicted"
 
 MAX_GLOBAL_STEPS = 4000          # safety cap across all sessions
-STEP_SLEEP = 0.01               # cadence between steps while running
+STEP_SLEEP = 0.35               # leave time to see each step on the live grid
 
 
 @dataclass
@@ -67,6 +67,7 @@ class NestSession:
     seed: int = 20261110
     # agent configuration (fixed, sane defaults; mirrors Academy student)
     agent_kwargs: dict = field(default_factory=dict)
+    task_policy: Callable | None = None
 
     def __post_init__(self):
         # Memory v0.7 student configuration for NEST: episode-scoped causal
@@ -80,10 +81,15 @@ class NestSession:
             memory_atom_transfer=True,
             probe_bank_reuse=True,
             probe_reset_per_episode=True,
+            probe_bounded=True,
+            explore_after_failed_probe=True,
         )
         defaults.update(self.agent_kwargs)
         self.agent_kwargs = defaults
         self.agent = MetargonAcademyAgent(seed=self.seed, **self.agent_kwargs)
+        # Personal facts have their own durable store. Academy's causal
+        # memory remains scoped to hidden rules in the grid world.
+        self.lora_memory = LoraMemory(self.storage.root)
         self.teaching = Teaching(self)
         self.env = None
         self.spec = None
@@ -93,6 +99,7 @@ class NestSession:
         self.global_steps = 0
         self.episode_index = 0
         self.episode_successes = 0
+        self.episode_success: bool | None = None
         self.episode_door_opened: dict = {}
         self.last_action = None
         self.last_result_valid = None
@@ -141,34 +148,45 @@ class NestSession:
         self.spec = spec
         self.challenge = challenge
         self.steps_this_episode = 0
+        self.episode_success = None
         self.episode_door_opened = {}
         self.last_action = None
+        self.last_result_valid = None
         self.last_events = ()
         self.last_obs = obs
         self.last_action_reason = ""
+        self._last_error = None
+        self.notice = ""
         self._active_episode = True
         self.trace(f"Starting a new episode · {challenge.description} · "
                    f"topology {spec.config.topology}, max {spec.max_steps} steps.")
         return self.snapshot()
 
-    def _one_step(self):
+    def _one_step(self) -> bool:
         """Execute exactly one observe->plan->act->learn cycle."""
         if self.env is None or not self._active_episode:
-            return
+            return False
         if self.env.finished or self.env.steps >= self.env.max_steps:
             self._finish_episode()
-            return
+            return False
         if self.global_steps >= MAX_GLOBAL_STEPS:
             self._request_stop("Global step budget exhausted.")
-            return
+            return False
         obs_before = self.last_obs or self.env.observe()
-        # The student remains the sole action authority. Teaching only
-        # injects unverified candidate hypotheses that the student's own
-        # planner/probe machinery may or may not act on.
-        action = self.agent.act(obs_before)
+        if self.task_policy is None:
+            action = self.agent.act(obs_before)
+        else:
+            action = self.agent.act(obs_before, choose_action=self.task_policy)
+            if action is None:
+                self._run_requested = False
+                self._finish_episode()
+                return False
         self.last_guidance = self.teaching.is_active()
         self.last_action = action
-        self.last_action_reason = self._reason_for_action(action, obs_before)
+        self.last_action_reason = (
+            "selected by the METARGON model" if self.task_policy is not None
+            else self._reason_for_action(action, obs_before)
+        )
         result = self.env.step(action)
         self.agent.learn(obs_before, action, result)
         self.teaching.record_step(
@@ -182,8 +200,9 @@ class NestSession:
             if ev == "open":
                 self.episode_door_opened[door] = True
         self.last_obs = result.observation
-        if result.terminated:
-            self._finish_episode(success=True)
+        if result.terminated or self.env.steps >= self.env.max_steps:
+            self._finish_episode(success=result.terminated)
+        return True
 
     def _finish_episode(self, success: bool = False):
         self.agent.finish_episode(success)
@@ -192,8 +211,11 @@ class NestSession:
             self.episode_successes += 1
         outcome = "succeeded" if success else "ended without reaching the goal"
         self.trace(f"Episode finished — {outcome} · learned memory summarized below.")
+        self.episode_success = success
         self._active_episode = False
-        self.status = STATUS_FINISHED if not self._run_requested else self.status
+        self._run_requested = False
+        self._step_requested = False
+        self.status = STATUS_FINISHED
 
     def _reason_for_action(self, action: str, obs) -> str:
         """Explain the last action from REAL agent telemetry."""
@@ -226,8 +248,6 @@ class NestSession:
                         self._step_requested = False
                         self._run_requested = False
                         self.status = STATUS_STOPPED
-                    if self.steps_this_episode >= (self.env.max_steps if self.env else 0):
-                        self._finish_episode()
                 elif self._run_requested and self.status == STATUS_RUNNING:
                     try:
                         self._one_step()
@@ -241,29 +261,29 @@ class NestSession:
 
     def start(self):
         with self._lock:
-            if self.env is None:
+            if not self._active_episode:
                 self._start_episode(self.challenge or self._default_challenge())
             self.status = STATUS_RUNNING
             self._run_requested = True
+            self._step_requested = False
             self._ensure_thread()
+            self._wake.notify_all()
 
     def pause(self):
         with self._lock:
-            self.status = STATUS_PAUSED
             self._run_requested = False
+            self._step_requested = False
+            if self.episode_success is None:
+                self.status = STATUS_PAUSED
 
     def continue_running(self):
-        with self._lock:
-            self.status = STATUS_RUNNING
-            self._run_requested = True
-            self._ensure_thread()
-            self._wake.notify_all()
+        self.start()
 
     def single_step(self):
         with self._lock:
             self.status = STATUS_PAUSED
             self._run_requested = False
-            if self.env is None:
+            if not self._active_episode:
                 self._start_episode(self.challenge or self._default_challenge())
             self._step_requested = True
             self._ensure_thread()
@@ -273,6 +293,8 @@ class NestSession:
         """Synchronously execute up to n steps (tests/demos). Never blocks
         the UI thread because it is called only from tests/demo scripts."""
         with self._lock:
+            if self.env is not None and not self._active_episode:
+                return 0
             self.status = STATUS_PAUSED
             self._run_requested = False
             self._step_requested = False
@@ -290,7 +312,8 @@ class NestSession:
                 if self.global_steps >= MAX_GLOBAL_STEPS:
                     self._request_stop("Global step budget exhausted.")
                     break
-                self._one_step()
+                if not self._one_step():
+                    break
                 done += 1
             return done
 
@@ -298,13 +321,15 @@ class NestSession:
         with self._lock:
             self._run_requested = False
             self._step_requested = False
-            self.status = STATUS_STOPPED
+            if self.episode_success is None:
+                self.status = STATUS_STOPPED
 
     def reset_episode(self):
         with self._lock:
             self.stop()
             if self.challenge:
                 self._start_episode(self.challenge)
+                self.status = STATUS_PAUSED
 
     def new_challenge(self, challenge: Challenge):
         with self._lock:
@@ -364,9 +389,13 @@ class NestSession:
             self.challenge = None
             self.episode_index = 0
             self.episode_successes = 0
+            self.episode_success = None
+            self.episode_door_opened = {}
+            self.steps_this_episode = 0
             self.global_steps = 0
+            self._active_episode = False
             self.status = STATUS_IDLE
-            self.trace("Fresh start. No memory.")
+            self.trace("Fresh start. Academy learning cleared; core identity memory kept.")
 
     # ------------------------------------------------------------------ #
     # Telemetry / rendering
@@ -384,7 +413,7 @@ class NestSession:
             hyps.append({
                 "id": h.h_id,
                 "door": h.door,
-                "antecedent": h.antecedent,
+                "antecedent": sorted(h.antecedent),
                 "antecedent_text": " ∧ ".join(sorted(
                     f"{a[0]}({','.join(map(str, a[1:]))})" for a in h.antecedent)),
                 "status": h.status,
@@ -449,9 +478,13 @@ class NestSession:
                 "status": self.status,
                 "episode_index": self.episode_index,
                 "episode_successes": self.episode_successes,
+                "episode_success": self.episode_success,
+                "opened_doors": sorted(self.episode_door_opened),
                 "global_steps": self.global_steps,
                 "steps_this_episode": self.steps_this_episode,
                 "challenge": self.challenge.as_dict() if self.challenge else None,
+                "identity": self.lora_memory.identity_snapshot(),
+                "personal_memory": self.lora_memory.personal_snapshot(),
                 "world": self.world_snapshot(),
                 "memory": self.memory_snapshot(),
                 "trace": self.trace_snapshot(),

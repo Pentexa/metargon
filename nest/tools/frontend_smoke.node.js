@@ -116,10 +116,11 @@ class FakeEl {
       },
     };
   }
-  appendChild(el) { this.children.push(el); return el; }
+  appendChild(el) { this.children.push(el); el.parentNode = this; return el; }
   removeChild(el) {
     const i = this.children.indexOf(el);
     if (i >= 0) this.children.splice(i, 1);
+    el.parentNode = null;
     return el;
   }
   querySelector(sel) {
@@ -140,13 +141,19 @@ class FakeEl {
 
 const els = {};
 ['status-pill', 'chat', 'input', 'send', 'cv', 'world-meta', 'memory',
- 'api-badge', 'notice-bar', 'challenge', 'teach-input', 'teach-send',
+ 'api-badge', 'notice-bar', 'challenge', 'task-progress', 'teach-input', 'teach-send',
  'teach-area']
   .forEach(id => { els[id] = new FakeEl(id); });
 
-const controlButtons = ['start', 'pause', 'continue', 'step', 'stop',
-                        'reset', 'save', 'restore', 'fresh']
+const primaryControls = ['start', 'step', 'pause'].map(op => {
+  const b = new FakeEl('task-' + op);
+  b.dataset.op = op;
+  els[b.id] = b;
+  return b;
+});
+const extraControls = ['stop', 'reset', 'save', 'restore', 'fresh']
   .map(op => { const b = new FakeEl('btn-' + op); b.dataset.op = op; return b; });
+const controlRequests = [];
 
 const chips = ['Hello, Metargon!', 'What do you remember?', 'Open door D1']
   .map(text => { const c = new FakeEl('chip'); c.dataset.text = text; return c; });
@@ -154,7 +161,7 @@ const chips = ['Hello, Metargon!', 'What do you remember?', 'Open door D1']
 global.document = {
   getElementById(id) { return els[id] || null; },
   querySelectorAll(sel) {
-    if (sel === '#controls button') return controlButtons;
+    if (sel === '#extra-controls button') return extraControls;
     if (sel === '#chips .chip') return chips;
     return [];
   },
@@ -168,9 +175,15 @@ global.document = {
 global.fetch = async (url, opts) => {
   const body = opts && opts.body ? JSON.parse(opts.body) : {};
   let payload = SNAPSHOT;
-  if (url === '/api/command') payload = REPLY;
-  else if (url === '/api/control') payload = SNAPSHOT;
-  else if (url === '/api/config') payload = { conversation_mode: 'command', api_mode: 'none' };
+  if (url === '/api/command') payload = body.text === 'Open door D2.'
+    ? { ...REPLY, reply: null, action: 'goal_open_door_d2', action_note: 'Goal accepted: open door D2.',
+        snapshot: { ...SNAPSHOT, challenge: { ...SNAPSHOT.challenge, focus_door: 'D2', description: 'open door D2' } } }
+    : REPLY;
+  else if (url === '/api/control') controlRequests.push(body);
+  else if (url === '/api/config') payload = {
+    conversation_mode: 'local',
+    pending_rule_prompt: 'Tampon, Sahipli Değer sınıfına giriyor mu? Evet ya da hayır diyebilirsin.',
+  };
   return { ok: true, status: 200, json: async () => payload };
 };
 
@@ -214,22 +227,25 @@ async function runAssertions() {
     console.log((cond ? 'PASS ' : 'FAIL ') + msg);
   };
 
-  ok(chatTexts.some(t => t.includes("Hello! I'm Metargon")),
-     'initial welcome message appears in conversation');
+  ok(!chatTexts.some(t => t.includes("Merhaba! Ben METARGON.")),
+     'the browser does not add a hard-coded greeting');
+  ok(chatTexts.some(t => t.includes("Tampon, Sahipli Değer sınıfına giriyor mu?")),
+     'pending rule question appears when reopening the page');
   ok(ctxCalls > 0, 'world canvas received drawing calls (' + ctxCalls + ')');
-  ok(els['world-meta'].innerHTML.includes('steps 0/80'),
-     'world meta shows real steps summary');
-  ok(els.memory.innerHTML.includes('verified') && els.memory.innerHTML.includes('generated'),
-     'memory panel shows verified/generated statistics');
+  ok(els['world-meta'].innerHTML.includes('Adım 0/80'),
+     'world meta shows the real step summary in Turkish');
+  ok(els.memory.innerHTML.includes('doğrulanmış') && els.memory.innerHTML.includes('üretilen'),
+     'memory panel shows statistics in Turkish');
   ok(els.memory.innerHTML.includes('empty(P1)'),
      'memory panel lists the hypothesis');
-  ok(els.challenge.innerHTML.includes('Challenge'),
-     'challenge card renders');
-  ok(els['api-badge'].textContent.includes('mode:'),
-     'mode badge renders');
-  ok(els['teach-area'].innerHTML.includes('guidance applied'),
-     'teaching panel renders stats');
-  ok(els['teach-area'].innerHTML.includes('claim'),
+  ok(els.challenge.textContent.includes('Görev'),
+     'challenge card renders in Turkish');
+  ok(els['api-badge'].textContent.includes('Sohbet:'),
+     'conversation mode badge renders in Turkish');
+  ok(els['teach-area'].innerHTML.includes('yol gösterme'),
+     'teaching panel renders its stats in Turkish');
+  ok(els['teach-area'].innerHTML.includes('<b>tahmin:</b>') &&
+     els['teach-area'].innerHTML.includes('<b>yol gösterme:</b>'),
      'teaching panel lists inputs by kind');
 
   // click the Send button (not just Enter)
@@ -244,22 +260,47 @@ async function runAssertions() {
   const afterClick = els.chat.children.map(c => c.textContent || '');
   ok(afterClick.some(t => t.includes('Try opening door D1.')), 'user message appears (send button)');
   ok(afterClick.some(t => t.includes("I'll try to open door D1")), 'bot reply appears after send');
-  ok(afterClick.some(t => t.includes('Goal accepted')), 'action-accept line appears');
+  ok(afterClick.some(t => t.includes('D1 kapısını aç · Başlat’a bas.')), 'task selection explains how to start');
+  ok(els['api-badge'].textContent.includes('Yerel model'), 'command does not hide the configured local model');
 
   // Enter path
   els.input.value = 'Open door D2.';
-  els.input.dispatch('keydown', { key: 'Enter' });
+  els.input.dispatch('keydown', { key: 'Enter', preventDefault() {} });
   await flush();
   const afterEnter = els.chat.children.map(c => c.textContent || '');
   ok(afterEnter.some(t => t.includes('Open door D2.')), 'Enter path posts message');
+  ok(afterEnter.some(t => t.includes('D2 kapısını aç · Başlat’a bas.')) &&
+     !afterEnter.some(t => t.includes('Şimdilik ekleyecek bir şey bulamadım.')),
+     'an action-only response displays its action note');
+
+  const contextual = 'Not: Kutu raf 27.\nSoru: Kutu hangi rafta?\nCevap: 27';
+  els.input.value = contextual;
+  const beforeShift = els.chat.children.length;
+  let prevented = false;
+  const newline = { key: 'Enter', shiftKey: true, preventDefault() { prevented = true; } };
+  els.input.dispatch('keydown', newline);
+  await flush();
+  ok(!prevented && els.chat.children.length === beforeShift, 'Shift+Enter leaves the draft open');
+  els.input.dispatch('keydown', { key: 'Enter', preventDefault() {} });
+  await flush();
+  ok(els.chat.children.some(c => c.textContent === contextual), 'multiline lesson appears intact');
 
   const chip0 = chips[0];
   ok(typeof chip0.onclick === 'function', 'chip is wired');
   chip0.onclick();
+  await flush();
 
-  const startBtn = controlButtons.find(b => b.dataset.op === 'start');
+  const startBtn = primaryControls.find(b => b.dataset.op === 'start');
+  globalThis.__nest.render({ ...SNAPSHOT, challenge: null, world: { present: false } });
   ok(typeof startBtn.onclick === 'function', 'start button is wired');
-  startBtn.onclick();
+  await startBtn.onclick();
+  ok(controlRequests.at(-2)?.params?.focus_door === 'D1' &&
+     controlRequests.at(-1)?.op === 'start', 'one click selects D1 and starts the simulation');
+  globalThis.__nest.render({ ...SNAPSHOT, status: 'finished', episode_success: true, opened_doors: ['D1'],
+    world: { ...SNAPSHOT.world, finished: true, steps: 19 } });
+  ok(els['task-progress'].textContent === 'D1 kapısı açıldı · 19 adım' &&
+     startBtn.textContent.includes('Yeniden başlat') && !startBtn.disabled,
+     'finished task shows the observed door result and can be restarted');
 
   console.log('ctxCalls total:', ctxCalls);
   process.exit(process.exitCode || 0);

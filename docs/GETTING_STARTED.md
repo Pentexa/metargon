@@ -4,7 +4,7 @@ This guide gets you from a fresh clone to running the test suites, benchmarks, a
 
 ## Prerequisites
 
-- **Python 3.11+** — the code uses the standard library only; there are no pip dependencies. The historical and v0.9 suites under `python/` still run on Python 3.10+; the Academy layer requires 3.11+ (standard-library TOML loader).
+- **Python 3.11+** — core research code uses the standard library. Lora's optional local neural brain needs PyTorch; see [LOCAL_BRAIN.md](LOCAL_BRAIN.md).
 - **Rust toolchain** — for the research kernel (`rust/`, crate `metargon-core`) and the Academy kernel (`rust_academy/`): `cargo +1.88.0` (the CI pins the same toolchain; both crates declare `#![forbid(unsafe_code)]`).
 - **Optional** — an `EVREN_API_KEY` (environment variable or git-ignored `.env`, see `.env.example`) for the online EVREN teacher. All EVREN experiments are **offline by construction** and need no key.
 
@@ -14,6 +14,54 @@ Sanity check:
 python --version        # 3.11+
 cargo +1.88.0 --version
 ```
+
+## Run METARGON
+
+Start the local browser app from the repository root:
+
+```bash
+python lora.py
+```
+
+In the conversation, teach a durable name with `Adın Deniz` or
+`Your name is Deniz`, then ask `Adın ne?` or `What is your name?`. Teach a
+note with `Öğren: Rust'ta Vec büyüyebilen bir dizidir.` and later ask
+`Vec nedir?`, `Rust hakkında sana ne öğretmiştim?`, or `Rust'ta
+öğrettiklerimi hatırlat.` Correct a note with
+`Düzeltme: Rust'ta Vec ...`. Notes are stored automatically in the user's
+application-data directory (or the configured profile directory) and survive a fresh start
+of Academy learning. Existing root-level files in `.nest/` are copied there
+once; the originals remain in place and won't be silently re-imported after a
+later reset. Topic
+recall returns saved notes and question-answer lessons directly, without
+requiring a language model; other
+offline recall still relies on word matching. General skill practice and
+stronger semantic recall are future work. See
+[METARGON_LORA.md](METARGON_LORA.md) for details.
+
+With PyTorch installed, run `python lora.py` to use and teach the local model.
+On first use this creates a 124,800-parameter byte model. Later launches reopen
+the saved checkpoint. Use `python lora.py --profile-home PROFILE` to open an
+existing task-enabled profile whose checkpoint handles both text and grid actions.
+To select a checkpoint by filename, run
+`python lora.py --profile-home PROFILE --checkpoint CHECKPOINT.pt`.
+Teaching in chat can update that file. Use a working copy of a checkpoint
+you want to keep as a baseline.
+
+METARGON prefers the checkpoint that fits available RAM: micro below 4 GiB or when
+RAM cannot be measured, standard at 4 GiB or more. If that profile is absent,
+it falls back to the other checkpoint. The default data directory is
+`%LOCALAPPDATA%/Metargon/nest` on Windows and `$XDG_DATA_HOME/metargon/nest`
+(or `~/.local/share/metargon/nest`) on Linux/macOS. `METARGON_NEST_HOME` can
+select another directory, and
+`METARGON_LOCAL_BRAIN_PATH` can select a checkpoint explicitly. New training
+runs use the same automatic profile choice; pass `--profile standard` to
+override. Its initial weights need
+local `.txt`, `.md`, or `.jsonl` training data. Teach a question and answer with
+`Öğret: Rust'ta Vec nedir? Vec, boyutu dinamik büyüyebilen bir dizidir.` or
+the explicit `=>` separator; these examples update active scratch-model weights
+or queue for the first training run. The launcher serves its local checkpoint.
+See [LOCAL_BRAIN.md](LOCAL_BRAIN.md) for details.
 
 ## 1. Run the test suites
 

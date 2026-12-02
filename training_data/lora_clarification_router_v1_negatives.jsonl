@@ -1,0 +1,25 @@
+{"prompt":"Sabah uluslararası çevrede teşekkür etmek için İngilizce ne söylenir?","answer":"Thank you.","source":"project-curated","category":"answerable"}
+{"prompt":"Bugün yağmur yağıyor ifadesini İngilizceye çevir.","answer":"It is raining today.","source":"project-curated","category":"answerable"}
+{"prompt":"Defter kelimesinin İngilizce karşılığını yaz.","answer":"Notebook.","source":"project-curated","category":"answerable"}
+{"prompt":"Kardeşime iyi geceler dileğini İngilizce söylemek istiyorum.","answer":"Good night.","source":"project-curated","category":"answerable"}
+{"prompt":"Buluşma iptal oldu ve yeni tarih duyurulmadı. Kısaca özetle.","answer":"Buluşma iptal edildi. Yeni tarih belirsiz.","source":"project-curated","category":"answerable"}
+{"prompt":"Okul salı günü kapanacak. Bu duyuruyu kısalt.","answer":"Okul salı günü kapalı.","source":"project-curated","category":"answerable"}
+{"prompt":"Toplantı bir hafta ertelenmiş. Ana fikri ne?","answer":"Toplantı ertelendi.","source":"project-curated","category":"answerable"}
+{"prompt":"Kütüphane yarın açık, cuma kapalı. Metnin en önemli bilgisini yaz.","answer":"Kütüphane cuma kapalı.","source":"project-curated","category":"answerable"}
+{"prompt":"Python'da NameError ne anlama gelir?","answer":"Kullanılan ad o kapsamda tanımlanmamıştır.","source":"project-curated","category":"answerable"}
+{"prompt":"IndexError hatası neden çıkar?","answer":"Dizinin sınırları dışında bir konuma erişildiğinde çıkar.","source":"project-curated","category":"answerable"}
+{"prompt":"Python kodum NameError veriyor ve hata tanımsız x değişkenini gösteriyor.","answer":"x değişkenini kullanmadan önce tanımla.","source":"project-curated","category":"answerable"}
+{"prompt":"Python betiğim print çağrısında parantezi kapatmadığım için duruyor.","answer":"Eksik kapanış parantezini ekle.","source":"project-curated","category":"answerable"}
+{"prompt":"Kahvenin ve çayın kafein açısından farklarını anlat.","answer":"Kafein miktarı tür ve demleme yöntemine göre değişir.","source":"project-curated","category":"answerable"}
+{"prompt":"Yürüyüş ile bisikleti zaman açısından kıyaslar mısın?","answer":"Aynı mesafede bisiklet genellikle daha hızlıdır.","source":"project-curated","category":"answerable"}
+{"prompt":"PDF ve TXT dosyalarının farkı nedir?","answer":"PDF sayfa düzenini korur. TXT düz metin saklar.","source":"project-curated","category":"answerable"}
+{"prompt":"Bisiklet mi yürüyüş mü daha hızlı?","answer":"Aynı mesafede bisiklet genellikle daha hızlıdır.","source":"project-curated","category":"answerable"}
+{"prompt":"Haftada iki saat İngilizce öğrenmek istiyorum. Bir çalışma planı yaz.","answer":"Bir saati dinlemeye ve bir saati kelime tekrarına ayır.","source":"project-curated","category":"answerable"}
+{"prompt":"Bu akşam yemekten sonra 30 dakika ders çalışacağım. Adımları planla.","answer":"İlk on dakikada konuyu oku. Kalan sürede soru çöz.","source":"project-curated","category":"answerable"}
+{"prompt":"Yarın taşınma için üç adımlı bir yol haritası hazırla.","answer":"Kutuları etiketle. Önce büyük eşyaları taşı. Kutuları odalara ayır.","source":"project-curated","category":"answerable"}
+{"prompt":"İki haftada sunum hazırlamam lazım. Bana bir plan yap.","answer":"İlk hafta içeriği yaz. İkinci hafta slaytları hazırla ve prova yap.","source":"project-curated","category":"answerable"}
+{"prompt":"Özet nedir?","answer":"Bir metnin ana noktalarının kısa hâlidir.","source":"project-curated","category":"answerable"}
+{"prompt":"Çeviri ve yorum aynı şey mi?","answer":"Çeviri anlamı başka dile aktarır. Yorum o anlamı değerlendirir.","source":"project-curated","category":"answerable"}
+{"prompt":"Karşılaştırma ne demek?","answer":"İki veya daha fazla şeyin benzerlik ve farklarını incelemek demektir.","source":"project-curated","category":"answerable"}
+{"prompt":"Yazılım hatası nedir?","answer":"Yazılımın beklenen davranıştan sapmasına neden olan bir sorundur.","source":"project-curated","category":"answerable"}
+{"prompt":"İyi bir haftalık plan nasıl olur?","answer":"Hedefleri belirler ve iş yükünü gerçekçi biçimde dağıtır.","source":"project-curated","category":"answerable"}

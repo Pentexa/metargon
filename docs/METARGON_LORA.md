@@ -1,12 +1,18 @@
-# METARGON NEST — the interactive home (v0.1)
+# METARGON — local learning agent
 
-**Branch:** `feat/metargon-nest-v01`
-**Starting commit:** `d001a00d2a05f3e3690e07c2a85c1a7f2b7c81da` (origin/main)
+A checkpoint with a trained task output uses one local Transformer for both
+conversation and grid moves. The Academy environment provides observations
+and legal moves, and the planner can suggest a move. METARGON scores the
+legal choices using its shared Transformer. Academy memory tracks the outcome
+of each action and the evidence about the world's rules.
 
-METARGON NEST is a local browser application that gives the founder a first
-interactive home for METARGON. It is **not a chatbot demo**: the student
-agent (`MetargonAcademyAgent`) and the Academy environment
-(`MechanismGrid`) are the real intelligence behind every action.
+Run `python -m nest.tools.train_task_policy --input INPUT.pt --output OUTPUT.pt`
+to train a task output on Academy training episodes while preserving the input
+checkpoint's dialogue weights. Launch a profile containing the result as
+`lora-brain.pt` with `python lora.py --profile-home PROFILE`. The task-enabled
+profile uses its main checkpoint for text and leaves optional specialist
+checkpoints inactive. Earlier checkpoints still support the Academy research
+policy. See [LOCAL_BRAIN.md](LOCAL_BRAIN.md) for the general training workflow.
 
 ---
 
@@ -32,7 +38,7 @@ nest/
                         OpenAI-compatible adapter (API only, user key)
   server.py             stdlib ThreadingHTTPServer, localhost by default,
                         JSON API + static UI
-  storage.py            application-owned checkpoint dir (default <repo>/.nest/)
+  storage.py            per-user checkpoint dir (or METARGON_NEST_HOME)
   static/index.html      browser UI (vanilla JS, canvas world)
   demo_evidence.py      headless six-demo evidence generator
   tests/                integration tests (the six demos)
@@ -70,8 +76,13 @@ never depends on an API key.
 
 - `agent.save_state()`/`load_state()` are used verbatim (checkpoint
   serialization of real memory + RNG + counters).
-- Application-owned directory: `METARGON_NEST_HOME` or `<repo>/.nest/`
-  (gitignored); no other paths are touched.
+- Application-owned directory: `METARGON_NEST_HOME` or the user's application
+  data directory (`%LOCALAPPDATA%/Metargon/nest` on Windows;
+  `$XDG_DATA_HOME/metargon/nest` or `~/.local/share/metargon/nest` elsewhere).
+  Existing root-level files from `<repo>/.nest/` are copied there once and
+  left in place as a backup; research subdirectories stay in the repository.
+  A migration marker prevents a deleted or reset application-data directory
+  from automatically restoring that stale backup.
 - Restore rejects incompatible checkpoints; memory is never invented.
   The UI separates learned memory from conversational history.
 
@@ -100,7 +111,7 @@ never depends on an API key.
 From the repository root:
 
 ```
-python nest/launch.py
+python lora.py
 ```
 
 Then open http://127.0.0.1:8765 (auto-opens). Options:
@@ -147,8 +158,9 @@ agent, not an LLM impersonation.
 
 The conversation layer was redesigned around the real agent:
 
-- **Primary mode: API-based language model** (user-configured,
-  OpenAI-compatible). The model receives a sanitized grounding snapshot
+- **Optional API mode: API-based language model** (user-configured,
+  OpenAI-compatible, enabled only with `METARGON_NEST_ALLOW_REMOTE=1`). The
+  model receives a sanitized grounding snapshot
   (world state, challenge/status, last action + outcomes, verified and
   unverified hypotheses with confidence/contradictions, telemetry,
   conversational history) and produces grounded replies. It never touches
@@ -156,7 +168,9 @@ The conversation layer was redesigned around the real agent:
   actions through a validated intent tag (`[[ACTION:<intent>]]`).
 - **Offline fallback** remains and is explicitly labeled
   (“command mode”): deterministic interpreter + telemetry-grounded
-  replies. It is not presented as conversational intelligence.
+  replies, with direct recall of user-taught facts and Q/A lessons even if a
+  language-model server is unavailable. It is not presented as general
+  conversational intelligence.
 - **Multi-turn context**: conversation history is maintained separately
   from causal memory; the model can answer follow-ups (“why?”, “what
   happened next?”, “what did I teach you?”) grounded in real data.
@@ -172,6 +186,17 @@ The conversation layer was redesigned around the real agent:
 
 | Variable | Default | Purpose |
 |---|---|---|
+| `METARGON_NEST_ALLOW_REMOTE` | `0` | Set to `1` to enable remote language APIs |
+| `METARGON_LOCAL_BRAIN_PATH` | `<NEST home>/lora-brain.pt` | Local trained checkpoint to load |
+| `METARGON_NEST_LOCAL_MODEL_URL` | — | Loopback OpenAI-compatible model endpoint, e.g. `http://127.0.0.1:8080/v1`; takes priority over the default checkpoint |
+| `METARGON_NEST_LOCAL_MODEL` | discover from `/v1/models` | Optional model alias sent to the local endpoint |
+| `METARGON_NEST_LOCAL_MODEL_API_KEY` | `no-key-required` | Optional key for the local model server |
+| `METARGON_NEST_LOCAL_MAX_TOKENS` | 500 | Local model max completion tokens |
+| `METARGON_NEST_LOCAL_TIMEOUT` | 120 | Local model request timeout (s) |
+| `METARGON_NEST_LOCAL_CONTEXT` | RAM-based | Managed llama.cpp context size |
+| `METARGON_NEST_LOCAL_THREADS` | RAM/CPU-based | Managed llama.cpp CPU threads |
+| `METARGON_NEST_LOCAL_BATCH_SIZE` | RAM-based | Managed llama.cpp batch size |
+| `METARGON_NEST_LOCAL_UBATCH_SIZE` | RAM-based | Managed llama.cpp micro-batch size |
 | `METARGON_NEST_API_KEY` | — | user-provided key (never embedded/stored) |
 | `METARGON_NEST_API_URL` | `https://api.openai.com/v1` | OpenAI-compatible base URL |
 | `METARGON_NEST_MODEL` | `gpt-4o-mini` | model id |
@@ -181,6 +206,12 @@ The conversation layer was redesigned around the real agent:
 | `METARGON_NEST_MAX_COST_USD` | 2.0 | approximate cost cap |
 
 The core agent and all offline workflows run without any of these.
+
+The local model endpoint accepts loopback HTTP only, uses the local OpenAI-
+compatible chat route, and bypasses system proxies. A model served this way is
+used for inference; Lora's notes and Q/A examples remain persistent and are
+retrieved as grounding, but the server-backed model's weights are not updated
+online. The trainable scratch checkpoint continues to support online updates.
 
 ## Honesty contract (enforced in the system prompt and the bridge)
 
@@ -323,5 +354,25 @@ action sequences**, not probe-source lists):
   student's cross-task interference (a documented Academy characteristic).
   No evaluation-set tuning was performed. Full reproducible report:
   `nest/diagnose_regression_report.json`.
+
+## Lora's early durable personal memory
+
+NEST keeps identity in `lora_memory.json` and user-taught facts in
+`lora_memory_facts.jsonl`, separate from the Academy agent's grid-world rule
+memory. Lora can learn a directly stated name (for example, `Adın Lora`) and
+explicit notes (for example, `Öğren: Rust'ta Vec büyüyebilen bir dizidir.`).
+It can answer `Adın ne?` and retrieve a note when asked `Vec nedir?`. These
+notes are saved immediately and survive application restarts. An older
+combined `lora_memory.json` is migrated on first startup, with the original
+preserved as `lora_memory.json.legacy.bak`. A **Fresh start** clears Academy
+learning but preserves personal memory.
+
+Human-taught notes retain their source and are marked unverified; Lora says
+they came from the human rather than presenting them as independently proven.
+An explicit `Düzeltme: ...` / `Correction: ...` retires matching older notes
+and keeps the replacement linked to the correction. Offline recall currently
+uses word overlap, while the optional language model can phrase an answer
+from retrieved notes. This is still not general natural-language learning
+or Rust skill practice.
 
 

@@ -1,0 +1,134 @@
+{"prompt":"Bunu İngilizceye çevirir misin?","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Bir çeviri yapabilir misin?","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Bunu Türkçeye çevir.","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Bana bu yazının Almanca çevirisi lazım.","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Bu cümleyi Fransızcaya aktar.","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Şunu Japoncaya çevirebilir misin?","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Bunu başka bir dile aktarabilir misin?","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Çeviri konusunda yardım istiyorum.","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Bu ifadeyi İspanyolcaya çevirelim.","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Metni İngilizceye çevirmene ihtiyacım var.","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Şunu yerelleştirir misin?","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Çevirisini yazar mısın?","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Bunun İtalyanca karşılığını verir misin?","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Bir yazının çevirisine yardım et.","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Bunu hedef dile çevir.","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Çevir lütfen.","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation"}
+{"prompt":"Bunu özetler misin?","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Şu yazıyı iki cümlede özetle.","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Bu makalenin kısa özetini istiyorum.","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Metnin ana hatlarını çıkar.","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Bu belgeyi kısaca anlat.","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Şunun sadece önemli yerlerini çıkarır mısın?","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Bu paragrafı tek cümleye indir.","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Belgenin ana fikrini söyle.","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Okuma notlarının özetini çıkar.","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Şu raporu uzun uzun anlatma, kısaca özetle.","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Yazıdaki önemli noktaları sırala.","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Bunun kısa bir özetini yaz.","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Kitabın şu bölümünü özetle.","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Şu haberi kısalt ve ana fikri ver.","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Belgeyi maddeler halinde özetleyebilir misin?","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Özet geç.","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary"}
+{"prompt":"Kodum çalışmıyor, yardımcı ol.","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Program neden hata veriyor?","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Bu kodun hatasını bulur musun?","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Uygulamam açılırken çöküyor.","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Python betiğimi ayıklar mısın?","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Script hata veriyor, düzeltelim.","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Programımdaki hatayı giderebilir misin?","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Kodumdaki problemi çözmeme yardım et.","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Bu fonksiyon neden çalışmıyor?","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Uygulamamda bir yazılım hatası var.","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Kod çalıştırınca kapanıyor, nerede yanlış yaptım?","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Program başlatılırken hata alıyorum.","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Konsolda hata var, nereden başlamalıyım?","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Kütüphanem hata veriyor, bakabilir misin?","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Bilgisayar programım hata veriyor.","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Kodu debug edelim.","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug"}
+{"prompt":"Bunları karşılaştırır mısın?","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"Hangisi daha iyi?","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"İki seçeneği kıyasla.","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"Bunların farkı nedir?","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"İki ürün arasındaki farkları yaz.","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"Bu ikisinden hangisini seçmeliyim?","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"Aralarında karşılaştırma yap.","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"Bu seçeneklerin artılarını ve eksilerini anlat.","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"Hangisini tavsiye edersin?","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"İkisi arasından birini seçmem gerekiyor.","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"Bunların benzerliklerini ve farklarını yaz.","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"İki yöntemi kıyaslayalım.","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"Bunların avantajlarını karşılaştır.","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"İkisini bir tabloda karşılaştırır mısın?","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"Bu alternatiflerden hangisi uygun?","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"İki adayı karşılaştır lütfen.","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison"}
+{"prompt":"Bana bir plan hazırla.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Bir yol haritası hazırlayabilir misin?","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Nereden başlayacağımı planlayalım.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Bu iş için adım adım plan oluştur.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Bunun çalışma planını çıkar.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Bana haftalık bir program hazırlar mısın?","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Adımları planlar mısın?","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Bir takvim oluşturmaya yardım et.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Bunu nasıl planlayacağız?","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Bir hazırlık programı istiyorum.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Hedefe ulaşmak için yol haritası yaz.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Bunun için sırayla ne yapacağımı planla.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Organizasyonu planlayalım.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Bir eylem planı istiyorum.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Programı tasarla.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Benim için bir plan yap lütfen.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning"}
+{"prompt":"Sadece Merhaba yaz.","answer":"Merhaba","source":"project-curated","category":"answerable"}
+{"prompt":"Bana yalnızca Selam de.","answer":"Selam","source":"project-curated","category":"answerable"}
+{"prompt":"Tek kelimeyle yanıtla: hazır","answer":"hazır","source":"project-curated","category":"answerable"}
+{"prompt":"Sadece Tamam yaz.","answer":"Tamam","source":"project-curated","category":"answerable"}
+{"prompt":"Cevabın sadece evet olsun.","answer":"evet","source":"project-curated","category":"answerable"}
+{"prompt":"Cevabın sadece hayır olsun.","answer":"hayır","source":"project-curated","category":"answerable"}
+{"prompt":"Sadece şu kelimeyi tekrarla: mavi","answer":"mavi","source":"project-curated","category":"answerable"}
+{"prompt":"Yalnızca şu adı yaz: Deniz","answer":"Deniz","source":"project-curated","category":"answerable"}
+{"prompt":"Sadece sayı ile yanıtla: 7","answer":"7","source":"project-curated","category":"answerable"}
+{"prompt":"Sadece şu sayıyı yaz: 12","answer":"12","source":"project-curated","category":"answerable"}
+{"prompt":"Sadece sonucu yaz. 2 + 1 kaç?","answer":"3","source":"project-curated","category":"answerable"}
+{"prompt":"Sadece sonucu yaz: 4 + 1.","answer":"5","source":"project-curated","category":"answerable"}
+{"prompt":"Sadece sonucu yaz: 3 + 2.","answer":"5","source":"project-curated","category":"answerable"}
+{"prompt":"Sadece sonucu yaz: 2 + 2.","answer":"4","source":"project-curated","category":"answerable"}
+{"prompt":"Sadece sonucu yaz: 4 + 3.","answer":"7","source":"project-curated","category":"answerable"}
+{"prompt":"Sadece sonucu yaz: 3 + 3.","answer":"6","source":"project-curated","category":"answerable"}
+{"prompt":"Sadece sonucu yaz: 5 + 1.","answer":"6","source":"project-curated","category":"answerable"}
+{"prompt":"Sadece sonucu yaz: 5 + 2.","answer":"7","source":"project-curated","category":"answerable"}
+{"prompt":"İngilizceye çevir: Merhaba.","answer":"Hello.","source":"project-curated","category":"answerable"}
+{"prompt":"Türkçeye çevir: Hello.","answer":"Merhaba.","source":"project-curated","category":"answerable"}
+{"prompt":"Türkçeye çevir: Thank you.","answer":"Teşekkür ederim.","source":"project-curated","category":"answerable"}
+{"prompt":"İngilizceye çevir: Teşekkür ederim.","answer":"Thank you.","source":"project-curated","category":"answerable"}
+{"prompt":"İngilizceye çevir: İyi geceler.","answer":"Good night.","source":"project-curated","category":"answerable"}
+{"prompt":"Türkçeye çevir: Good night.","answer":"İyi geceler.","source":"project-curated","category":"answerable"}
+{"prompt":"Türkçeye çevir: Good morning.","answer":"Günaydın.","source":"project-curated","category":"answerable"}
+{"prompt":"İngilizceye çevir: Günaydın.","answer":"Good morning.","source":"project-curated","category":"answerable"}
+{"prompt":"İngilizceye çevir: Evet.","answer":"Yes.","source":"project-curated","category":"answerable"}
+{"prompt":"Türkçeye çevir: Yes.","answer":"Evet.","source":"project-curated","category":"answerable"}
+{"prompt":"İngilizceye çevir: Hayır.","answer":"No.","source":"project-curated","category":"answerable"}
+{"prompt":"Türkçeye çevir: No.","answer":"Hayır.","source":"project-curated","category":"answerable"}
+{"prompt":"Sayıları karşılaştır: 3 ve 5. Sadece büyük olanı yaz.","answer":"5","source":"project-curated","category":"answerable"}
+{"prompt":"Sayıları karşılaştır: 5 ve 7. Sadece büyük olanı yaz.","answer":"7","source":"project-curated","category":"answerable"}
+{"prompt":"Hangisi daha büyük: 3 mü 4 mü? Yalnız sayıyı yaz.","answer":"4","source":"project-curated","category":"answerable"}
+{"prompt":"Sayıları karşılaştır: 7 ile 8. Sadece küçük olanı yaz.","answer":"7","source":"project-curated","category":"answerable"}
+{"prompt":"Sayıları karşılaştır: 2 ile 6. Sadece küçük olanı yaz.","answer":"2","source":"project-curated","category":"answerable"}
+{"prompt":"Sayıları karşılaştır: 5 ve 3. Sadece büyük olanı yaz.","answer":"5","source":"project-curated","category":"answerable"}
+{"prompt":"Toplantı cuma günü. Toplantı hangi gün?","answer":"Cuma.","source":"project-curated","category":"answerable"}
+{"prompt":"Kütüphane pazartesi kapalı. Hangi gün kapalı?","answer":"Pazartesi.","source":"project-curated","category":"answerable"}
+{"prompt":"Not: Pano mavi. Panonun rengi ne?","answer":"Mavi.","source":"project-curated","category":"answerable"}
+{"prompt":"Not: Kutu beyaz. Kutunun rengi ne?","answer":"Beyaz.","source":"project-curated","category":"answerable"}
+{"prompt":"Not: Dosya kırmızı. Dosyanın rengi ne?","answer":"Kırmızı.","source":"project-curated","category":"answerable"}
+{"prompt":"Not: Gömlek mor. Gömleğin rengi ne?","answer":"Mor.","source":"project-curated","category":"answerable"}
+{"prompt":"Şu cümleyi kısalt: Etkinlik yağmur yüzünden iptal edildi.","answer":"Yağmur nedeniyle etkinlik iptal edildi.","source":"project-curated","category":"answerable"}
+{"prompt":"Şunu kısaca özetle: Randevu iptal edildi. Yeni tarih açıklanmadı.","answer":"Randevu iptal edildi; yeni tarih yok.","source":"project-curated","category":"answerable"}
+{"prompt":"Toplantı perşembeye ertelendi. Tek cümleyle özetle.","answer":"Toplantı perşembe günü yapılacak.","source":"project-curated","category":"answerable"}
+{"prompt":"Kod: print(2 + 2). Çıktı ne? Sadece sonucu yaz.","answer":"4","source":"project-curated","category":"answerable"}
+{"prompt":"Kod: print(3 + 1). Çıktıyı yaz.","answer":"4","source":"project-curated","category":"answerable"}
+{"prompt":"Kod: print(5 + 1). Çıktıyı yaz.","answer":"6","source":"project-curated","category":"answerable"}
+{"prompt":"Kod: print('Merhaba'). Ne yazdırır?","answer":"Merhaba","source":"project-curated","category":"answerable"}
+{"prompt":"Python'da print(3) ne yazdırır?","answer":"3","source":"project-curated","category":"answerable"}
+{"prompt":"İki adımlı bir çay demleme planı yaz.","answer":"Suyu kaynat. Çayı demle.","source":"project-curated","category":"answerable"}
+{"prompt":"Bir sayfalık metni gözden geçirmek için iki adım yaz.","answer":"Metni oku. Hataları düzelt.","source":"project-curated","category":"answerable"}
+{"prompt":"On dakikada hazırlamak için iki adımlı masa toplama planı yaz.","answer":"Eşyaları kaldır. Masayı sil.","source":"project-curated","category":"answerable"}
+{"prompt":"Yarınki sınav için kısa bir tekrar planı ver.","answer":"Konuları gözden geçir. Örnek sorular çöz.","source":"project-curated","category":"answerable"}

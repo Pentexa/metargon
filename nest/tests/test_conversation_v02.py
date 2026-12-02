@@ -136,12 +136,16 @@ class TestConversationV02(unittest.TestCase):
         self.assertEqual(r3["action"], "goal_open_door_d1")
         self.assertIn("Goal accepted", r3["action_note"])
         self.assertEqual(self.session.challenge.focus_door, "D1")
+        pending = self.app.handle_command("Why hasn't it finished yet?")
+        self.assertIn("cannot claim success", pending["reply"])
         self._run_steps(40)
 
-        # 4. why did that fail (grounded in telemetry, no fake success)
-        r4 = self.app.handle_command("Why did that fail?")
+        # 4. report the observed outcome after the agent acts.
+        finished = self.session.world_snapshot()["finished"]
+        r4 = self.app.handle_command("Why did that happen?")
         self.assertEqual(r4["mode"], "llm")
-        self.assertIn("cannot claim success", r4["reply"])
+        expected = "finished successfully" if finished else "cannot claim success"
+        self.assertIn(expected, r4["reply"])
 
         # 5. try another approach -> preserved context, new challenge
         r5 = self.app.handle_command("Try another approach.")

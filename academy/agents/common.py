@@ -50,8 +50,13 @@ def sign(obs):
             obs.s1, obs.s2, obs.p1, obs.p2, obs.d1, obs.d2)
 
 
+def setting_key(state):
+    """Switch and plate settings, scoped to the observed door states."""
+    switches, plates, doors = state.switch_state, state.plate_load, state.door_open
+    return (tuple(switches[s] for s in SWITCHES),
+            tuple(plates[p] for p in PLATES),
+            tuple(doors[d] for d in DOORS))
+
+
 def state_key(st: WS):
-    return (st.pos, st.objs["A"], st.objs["B"],
-            tuple(st.switch_state[s] for s in SWITCHES),
-            tuple(st.plate_load[p] for p in PLATES),
-            tuple(st.door_open[d] for d in DOORS))
+    return (st.pos, st.objs["A"], st.objs["B"], *setting_key(st))

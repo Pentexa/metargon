@@ -80,6 +80,7 @@ def _arm(session, seed, train_eps, eval_eps, teaching=None, wipe=False):
         session.agent.memory.evidence_bank = []
         session.agent.trace["memory_actions"] = 0
         session.agent.trace["hypothesis_retrieved"] = 0
+    hypotheses_before_eval = len(session.agent.memory.hypotheses)
     ev = _run(session, eval_eps)
     mem = session.memory_snapshot()
     tr = session.agent.trace
@@ -88,6 +89,7 @@ def _arm(session, seed, train_eps, eval_eps, teaching=None, wipe=False):
         "mean_steps": statistics.fmean([r["steps"] for r in ev]),
         "invalid_total": sum(r["invalid"] for r in ev),
         "memory": {
+            "hypotheses_before_eval": hypotheses_before_eval,
             "verified": mem["stats"].get("verified", 0),
             "contradicted": mem["stats"].get("contradicted", 0),
             "uncertain": mem["stats"].get("hypothesis", 0)
@@ -168,7 +170,8 @@ def main(argv=None):
             report["arms"][arm]["memory"] = {
                 k: round(statistics.fmean([agg[s][arm]["memory"][k]
                                            for s in agg]), 1)
-                for k in ("verified", "contradicted", "uncertain", "generated")
+                for k in ("hypotheses_before_eval", "verified", "contradicted",
+                          "uncertain", "generated")
             }
             report["arms"][arm]["trace"] = {
                 k: round(statistics.fmean([agg[s][arm]["trace"][k]

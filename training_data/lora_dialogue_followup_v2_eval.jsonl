@@ -1,0 +1,16 @@
+{"prompt":"Peki rengi ne?","answer":"Yeşil.","history":[["user","Afiş rengi: yeşil."],["assistant","Anladım."]],"kind":"followup","category":"color","source":"project-curated"}
+{"prompt":"Peki rengi ne?","answer":"Mor.","history":[["user","Afiş rengi: mor."],["assistant","Anladım."]],"kind":"followup","category":"color","source":"project-curated"}
+{"prompt":"Hangi renkti?","answer":"Turuncu.","history":[["user","Çekmecenin rengi turuncu."],["assistant","Peki."]],"kind":"followup","category":"color","source":"project-curated"}
+{"prompt":"Az önce hangi rengi söyledim?","answer":"Sarı.","history":[["user","Perdenin rengi sarı."],["assistant","Tamam."]],"kind":"followup","category":"color","source":"project-curated"}
+{"prompt":"Peki hangi gün?","answer":"Çarşamba.","history":[["user","Prova günü: çarşamba."],["assistant","Anladım."]],"kind":"followup","category":"day","source":"project-curated"}
+{"prompt":"Peki hangi gün?","answer":"Cumartesi.","history":[["user","Prova günü: cumartesi."],["assistant","Anladım."]],"kind":"followup","category":"day","source":"project-curated"}
+{"prompt":"Gününü tekrar söyler misin?","answer":"Salı.","history":[["user","Atölye salı günü yapılacak."],["assistant","Tamam."]],"kind":"followup","category":"day","source":"project-curated"}
+{"prompt":"Az önce hangi günü söyledim?","answer":"Perşembe.","history":[["user","Sergi günü: perşembe."],["assistant","Not ettim."]],"kind":"followup","category":"day","source":"project-curated"}
+{"prompt":"Kaç tane vardı?","answer":"6","history":[["user","Rafta 6 dergi var."],["assistant","Anladım."]],"kind":"followup","category":"count","source":"project-curated"}
+{"prompt":"Kaç tane vardı?","answer":"9","history":[["user","Rafta 9 dergi var."],["assistant","Anladım."]],"kind":"followup","category":"count","source":"project-curated"}
+{"prompt":"Yalnız sayıyı tekrar yaz.","answer":"3","history":[["user","Sayıyı hatırla: 3 makas."],["assistant","Tamam."]],"kind":"followup","category":"count","source":"project-curated"}
+{"prompt":"Kaç tane vardı?","answer":"5","history":[["user","Kutuda 5 top var."],["assistant","Peki."]],"kind":"followup","category":"count","source":"project-curated"}
+{"prompt":"Şimdi hangi renk?","answer":"Sarı.","history":[["user","Afişin rengi mavi."],["assistant","Not ettim."],["user","Düzeltme: Afişin rengi sarı."],["assistant","Düzelttim."]],"kind":"followup","category":"correction","source":"project-curated"}
+{"prompt":"Şimdi hangi renk?","answer":"Mavi.","history":[["user","Afişin rengi sarı."],["assistant","Not ettim."],["user","Düzeltme: Afişin rengi mavi."],["assistant","Düzelttim."]],"kind":"followup","category":"correction","source":"project-curated"}
+{"prompt":"Şimdi hangi renk?","answer":"Kırmızı.","history":[["user","Perdenin rengi beyaz."],["assistant","Not ettim."],["user","Düzeltme: Perdenin rengi kırmızı."],["assistant","Düzelttim."]],"kind":"followup","category":"correction","source":"project-curated"}
+{"prompt":"Şimdi hangi renk?","answer":"Beyaz.","history":[["user","Perdenin rengi kırmızı."],["assistant","Not ettim."],["user","Düzeltme: Perdenin rengi beyaz."],["assistant","Düzelttim."]],"kind":"followup","category":"correction","source":"project-curated"}

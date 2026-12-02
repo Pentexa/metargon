@@ -15,8 +15,10 @@ outcomes of a controlled experiment.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 import json
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from pathlib import Path
 
@@ -29,9 +31,13 @@ for _p in (_ROOT, _ROOT / "python", _ROOT / "academy"):
 from nest.tools.diagnose_regression import (
     SEED_BASE,
     main as diagnose_main,
+    run_episodes,
 )
+from academy.envs.gridworld import EnvConfig
+from academy.envs.tasks import get_splits, make_episodes
+from nest.agent_session import NestSession
+from nest.storage import NestStorage
 
-REPORT = _ROOT / "nest" / "diagnose_regression_report.json"
 DIFF = 0.01
 
 
@@ -39,9 +45,10 @@ class TestRegressionDiagnosis(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        rc = diagnose_main(["--seeds", "2", "--json", str(REPORT)])
-        cls.rc = rc
-        cls.report = json.loads(REPORT.read_text(encoding="utf-8"))
+        with TemporaryDirectory() as directory:
+            report = Path(directory) / "report.json"
+            cls.rc = diagnose_main(["--seeds", "2", "--json", str(report)])
+            cls.report = json.loads(report.read_text(encoding="utf-8"))
 
     def test_runs_successfully(self):
         self.assertEqual(self.rc, 0)
@@ -53,8 +60,28 @@ class TestRegressionDiagnosis(unittest.TestCase):
             for arm in ("fresh", "trained_full_thr1", "trained_no_memory_content",
                         "trained_memory_muted", "trained_explore_state_reset",
                         "trained_counters_reset", "trained_rng_reset",
-                        "trained_full_thr2"):
+                        "trained_full_thr2", "trained_bounded_probe",
+                        "trained_configuration_search"):
                 self.assertIn(arm, arms, f"{tag}/{arm}")
+
+    def test_bounded_probes_recover_some_changed_rule_episodes(self):
+        changed = self.report["pairs"]["T1E1"]
+        self.assertGreater(changed["trained_bounded_probe"]["success_mean"],
+                           changed["trained_full_thr1"]["success_mean"])
+        cross = self.report["pairs"]["T2E2"]
+        self.assertGreaterEqual(cross["trained_bounded_probe"]["success_mean"],
+                                cross["trained_full_thr1"]["success_mean"])
+
+    def test_configuration_search_recovers_changed_rule_in_fewer_steps(self):
+        changed = self.report["pairs"]["T1E1"]
+        search = changed["trained_configuration_search"]
+        bounded = changed["trained_bounded_probe"]
+        self.assertEqual(search["success_mean"], 1.0)
+        self.assertLess(sum(map(sum, search["steps_used"])),
+                        sum(map(sum, bounded["steps_used"])))
+        cross = self.report["pairs"]["T2E2"]
+        self.assertEqual(cross["trained_configuration_search"]["success_mean"],
+                         cross["trained_bounded_probe"]["success_mean"])
 
     def test_regression_reproduced_on_T1E1(self):
         pair = self.report["pairs"]["T1E1"]
@@ -107,6 +134,28 @@ class TestRegressionDiagnosis(unittest.TestCase):
         t1 = topo["T1E1"]
         self.assertEqual(t1["train"], t1["eval"],
                          "T1E1 is the same-topology pair")
+
+
+class TestPlateProbeRecovery(unittest.TestCase):
+    def test_repeated_switch_probes_give_way_to_a_plate_test(self):
+        seed = 94211
+        train = next(c for c in get_splits()["train"] if c.topology == "TP1" and c.n_atoms() <= 2)
+        first_door = frozenset({("empty", "P1"), ("sw", "S2", False)})
+        second_door_rules = (
+            frozenset({("empty", "P2"), ("loadany", "P1"), ("sw", "S1", True)}),
+            frozenset({("loadany", "P1"), ("sw", "S1", False), ("sw", "S2", True)}),
+        )
+        with TemporaryDirectory() as directory:
+            agent = NestSession(storage=NestStorage(Path(directory)), seed=seed).agent
+            run_episodes(agent, make_episodes([train], "train", seed, 4, 80))
+            for rule in second_door_rules:
+                with self.subTest(rule=rule):
+                    test = EnvConfig("TP1", first_door, rule, True, True)
+                    row, = run_episodes(deepcopy(agent), make_episodes([test], "test", seed, 1, 80))
+                    self.assertTrue(row["success"])
+                    self.assertEqual(row["invalid"], 0)
+                    self.assertTrue(any(action.startswith("Push") for action in row["actions"]))
+                    self.assertLess(row["actions"].count("Toggle"), 10)
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ METARGON is an **exploratory synthetic-research project**. It studies a single q
 
 > Can a small artificial agent discover what matters in an environment, test its beliefs through action, and revise its behavior when previously useful rules stop working?
 
-The project answers with **bounded memory, explicit hypotheses, action planning, structured feedback, and falsifiable evaluations**. Everything is implemented from scratch — Python 3.11 (standard library only) and a Rust research kernel — with CPU-only, reproducible experiments.
+The project answers with **bounded memory, explicit hypotheses, action planning, structured feedback, and falsifiable evaluations**. The Academy agent and Rust research kernel are implemented from scratch, with CPU-only, reproducible experiments. The METARGON app can use one local Transformer for conversation and grid actions, with Academy tools supplying legal moves and plan suggestions.
 
 METARGON is **not** a crow-brain simulation, a foundation model, or a demonstrated AGI system. It is a transparent laboratory for studying how resource-constrained agents learn and adapt.
 
@@ -38,10 +38,11 @@ The agent is an **observe → learn → hypothesize → plan → act** loop:
 4. **Plan** — a bounded BFS planner converts beliefs and hypotheses into actions under strict expansion and evaluation budgets. When no plan exists, an information-gathering fallback keeps exploring; predicted/verified temporal hypotheses direct ordered probing (first atom, then second).
 5. **Act and adapt** — outcomes feed back into the belief state and hypothesis memory, closing the loop. After a door opens, the atoms that held at opening can be briefly protected (recent-credit protection, since v0.12.1 **off by default**); the number of agreeing readings required to confirm an event adapts to the perceived noise level.
 
-Two layers exist on top of the core agent:
+Three layers exist on top of the core agent:
 
 - **Academy** — a reproducible continual-learning laboratory (student agents, procedural environments, frozen evaluation splits, checkpointing, a three-regime transfer protocol).
 - **EVREN** — an optional LLM-backed *curriculum teacher* that proposes **tasks, never answers**. Proposals must pass leakage, schema, solvability, contamination, and duplicate checks before entering a training pool.
+- **METARGON** — local conversation, persistent user memory, and interactive grid tasks. A checkpoint with a trained task output gives the same Transformer control of conversation and grid decisions. The scratch micro checkpoint starts from 124,800 random parameters.
 
 See [docs/ARCHITECTURE_OVERVIEW.md](docs/ARCHITECTURE_OVERVIEW.md) for the full implementation-level description.
 
@@ -215,6 +216,9 @@ python python/v12_postprocess.py results/v12/summary_repro.json
 # Academy CLI (smoke test)
 python -m academy.cli.main smoke
 
+# METARGON (local interactive app)
+python lora.py
+
 # Academy tests
 python -m unittest discover -s academy/tests
 
@@ -240,6 +244,8 @@ For the full set of verified, version-specific commands (all benchmarks, ablatio
 | [docs/RESEARCH_INDEX.md](docs/RESEARCH_INDEX.md) | All research reports, milestones, versions, and findings |
 | [docs/BENCHMARK_GUIDE.md](docs/BENCHMARK_GUIDE.md) | Reproducing every benchmark, ablation, and test suite |
 | [docs/RESEARCH_PROTOCOL.md](docs/RESEARCH_PROTOCOL.md) | Research principles: pairing, baselines, pre-registration, honesty |
+| [docs/METARGON_LORA.md](docs/METARGON_LORA.md) | METARGON, user memory, and current learning limits |
+| [docs/LOCAL_BRAIN.md](docs/LOCAL_BRAIN.md) | Local neural model and training workflow |
 | [docs/DOC_CONSISTENCY_NOTES.md](docs/DOC_CONSISTENCY_NOTES.md) | Open documentation-consistency issues recorded during the documentation sync |
 
 ## Roadmap and limitations

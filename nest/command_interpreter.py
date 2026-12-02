@@ -79,6 +79,65 @@ _FRESH_RE = re.compile(r"fresh start|wipe|sıfırla|baştan", re.I)
 _WHY_RE = re.compile(r"why did you do that|why|neden|niçin", re.I)
 _TRY_DIFFERENT_RE = re.compile(r"try a different approach|farklı bir yol dene", re.I)
 
+_MEMORY_COMMAND_PREFIX = r"(?:(?:lora|metargon)\s*,\s*)?"
+_SAVE_MEMORY_RE = re.compile(
+    _MEMORY_COMMAND_PREFIX
+    + r"(?:please\s+|lütfen\s+)?(?:remember\s+what\s+you\s+learned|"
+      r"save(?:\s+(?:your\s+)?progress|\s+what\s+you\s+learned)?|"
+      r"(?:öğrendiklerini\s+)?kaydet|öğrendiklerini\s+hatırla)[.!?]*", re.I)
+_MEMORY_RECAP_RE = re.compile(
+    _MEMORY_COMMAND_PREFIX
+    + r"(?:" + _REMEMBER_RE.pattern + r")(?:\s+now)?[.!?]*", re.I)
+_LEARNING_RECAP_RE = re.compile(
+    _MEMORY_COMMAND_PREFIX
+    + r"(?:what did you learn(?: today)?|(?:bugün )?ne öğrendin)[.!?]*", re.I)
+
+
+def memory_command(text: str) -> Command | None:
+    """Recognize whole-turn requests about the agent's own memory."""
+    text = text.strip()
+    if _SAVE_MEMORY_RE.fullmatch(text):
+        return Command("persistence_save", text)
+    if _MEMORY_RECAP_RE.fullmatch(text):
+        return Command("memory_what_remember", text)
+    if _LEARNING_RECAP_RE.fullmatch(text):
+        return Command("memory_learned_today", text)
+    return None
+
+
+_ACADEMY_COMMANDS = (
+    ("goal_open_door_d1", re.compile(r"open (?:the )?door(?: d1)?|(?:d1 )?kapısını aç|kapıyı aç", re.I)),
+    ("goal_open_door_d2", re.compile(r"open (?:the )?door d2|d2 kapısını aç", re.I)),
+    ("goal_reach", _GOAL_RE),
+    ("challenge_easier", re.compile(
+        r"(?:try (?:an? )?)?easier challenge|daha kolay (?:bir )?görev(?: dene)?", re.I)),
+    ("challenge_harder", re.compile(
+        r"(?:try (?:an? )?)?harder challenge|daha zor (?:bir )?görev(?: dene)?", re.I)),
+    ("challenge_new", _NEW_RE),
+    ("control_start", _START_RE),
+    ("control_pause", _PAUSE_RE),
+    ("control_continue", _CONTINUE_RE),
+    ("control_step", re.compile(r"step|single[- ]step|one step|tek adım", re.I)),
+    ("control_stop", _STOP_RE),
+    ("control_reset", _RESET_RE),
+    ("persistence_save", re.compile(r"ilerlemeyi kaydet", re.I)),
+    ("persistence_restore", re.compile(r"restore(?: progress)?|geri yükle", re.I)),
+    ("persistence_fresh", re.compile(r"fresh start|baştan başla", re.I)),
+    ("memory_current_hypothesis", re.compile(
+        r"show me your current hypothes(?:is|es)|şu anki hipotezini göster", re.I)),
+    ("why_last_action", re.compile(r"why did you do that|bunu neden yaptın", re.I)),
+)
+
+
+def explicit_academy_command(text: str) -> Command | None:
+    """Recognize whole-turn requests to operate the Academy session."""
+    stripped = text.strip()
+    request = re.sub(r"^(?:please|lütfen)\s+", "", stripped.rstrip(".!?"), flags=re.I)
+    for intent, pattern in _ACADEMY_COMMANDS:
+        if pattern.fullmatch(request):
+            return Command(intent, stripped)
+    return None
+
 
 def interpret(text: str, api_adapter=None) -> Command:
     """Map user text to a Command. `api_adapter` (optional) is a callable
@@ -95,6 +154,10 @@ def interpret(text: str, api_adapter=None) -> Command:
                                       "I only act inside the Academy world: open doors, reach the goal, "
                                       "and learn rules. Say 'help' for what I can do."))
 
+    reserved = memory_command(t)
+    if reserved is not None:
+        return reserved
+
     if api_adapter is not None and _HELLO_RE.match(t) is None:
         try:
             intent = api_adapter(t)
@@ -105,10 +168,7 @@ def interpret(text: str, api_adapter=None) -> Command:
 
     # greetings first
     if _HELLO_RE.match(t):
-        return Command("hello", t,
-                       direct_answer="Hello! I'm Metargon, a little learning agent. I explore the Academy world, "
-                                    "learn door rules from evidence, and remember what I discover. You can ask me "
-                                    "what I remember, tell me to open a door, or ask for help.")
+        return Command("hello", t, direct_answer="Hello! I'm a learning AI.")
     if _REMEMBER_RE.search(t):
         return Command("memory_what_remember", t)
     if _HYP_RE.search(t):
@@ -161,11 +221,24 @@ def interpret(text: str, api_adapter=None) -> Command:
 
 
 HELP_TEXT = (
-    "I'm Metargon — a real learning agent, not a chatbot pretending. I live in the Academy world, "
+    "I'm a learning AI. I live in the Academy world, "
     "where doors are opened by hidden rules I discover from evidence.\n\n"
     "You can say:\n"
+    "  • 'Adın Deniz' / 'Bundan sonra sana Deniz diyeceğim' — teach me my name\n"
+    "  • 'Sana Rust öğreteceğim' / 'I will teach you Rust' — start a persistent lesson; "
+    "say 'Dersi bitir' / 'End lesson' to finish\n"
+    "  • 'Öğret: Rust'ta Vec nedir? => Vec ...' — add a supervised local training example\n"
+    "  • 'Aynı soru: kayıtlı ifade => yeni ifade' — teach another way to ask a saved question\n"
+    "  • During a lesson: 'Rust'ta Vec nedir? Vec ...' — save a natural Q/A pair "
+    "and train weights when the scratch brain is active; a local model server "
+    "uses the saved lesson as context\n"
+    "  • 'Öğren: Rust'ta Vec büyüyebilen bir dizidir.' / 'Aklında tut: …' — teach me a note\n"
+    "  • 'Düzeltme: ...' — replace an older note on the same topic\n"
+    "  • After an answer: 'Evet, doğru' / 'That's right' — save your confirmation as a lesson\n"
+    "  • After an answer: 'Yanlış' / 'That's wrong' — retire saved answer and give me the correction\n"
     "  • 'Hello' — greet me\n"
-    "  • 'What do you remember?' — my learned memory\n"
+    "  • 'What do you remember?' / 'Ne hatırlıyorsun?' — my learned memory\n"
+    "  • 'Rust hakkında sana ne öğretmiştim?' / 'Rust'ta öğrettiklerimi hatırlat' — recall saved notes and lessons\n"
     "  • 'Show me your current hypothesis' — what I'm testing\n"
     "  • 'Open door D1' / 'Open door D2' — a real challenge\n"
     "  • 'Reach the goal' — the classic Academy objective\n"

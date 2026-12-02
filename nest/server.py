@@ -1,4 +1,8 @@
-"""METARGON NEST — local HTTP backend (stdlib only, localhost by default).
+"""METARGON NEST — local HTTP backend (localhost by default).
+
+The core server uses the Python standard library. A trainable local brain adds
+an optional PyTorch dependency; local model servers and remote APIs use the
+OpenAI-compatible HTTP interface, with remote language APIs opt-in.
 
 Serves the browser UI and exposes a minimal JSON API:
 
@@ -14,6 +18,7 @@ storage directory. The server never spawns arbitrary processes.
 from __future__ import annotations
 
 import json
+import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -23,9 +28,12 @@ from .agent_session import (
     Challenge, NestSession, STATUS_IDLE, STATUS_PAUSED, STATUS_RUNNING,
     STATUS_STOPPED, STATUS_FINISHED,
 )
+from .brain_learning import BrainLessons
 from .command_interpreter import HELP_TEXT, INTENTS, OpenAICompatibleAdapter, interpret
 from .conversation import ConversationEngine
-from .llm import OpenAICompatibleClient
+from .llm import LocalModelServerClient, OpenAICompatibleClient
+from .local_brain_client import LocalBrainClient
+from .resource_profile import find_local_checkpoint
 from .storage import NestStorage
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -34,90 +42,128 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 class NestApp:
     """Ties session + conversation engine together."""
 
-    def __init__(self, storage_root=None, api_adapter=None, llm_client=None):
+    def __init__(self, storage_root=None, api_adapter=None, llm_client=None, dialogue=None):
         self.storage = NestStorage(storage_root)
-        self.session = NestSession(storage=self.storage)
+        self.brain_lessons = BrainLessons(self.storage.root)
         self.api_adapter = api_adapter
-        self.llm_client = llm_client if llm_client is not None else OpenAICompatibleClient()
+        if llm_client is not None:
+            self.llm_client = llm_client
+        else:
+            configured_path = os.environ.get("METARGON_LOCAL_BRAIN_PATH")
+            local_model_url = os.environ.get(LocalModelServerClient.URL_ENV)
+            if configured_path:
+                self.llm_client = LocalBrainClient(Path(configured_path))
+            elif local_model_url:
+                self.llm_client = LocalModelServerClient()
+            else:
+                local_checkpoint = find_local_checkpoint(self.storage.root)
+                if local_checkpoint is not None:
+                    self.llm_client = LocalBrainClient(local_checkpoint)
+                elif os.environ.get("METARGON_NEST_ALLOW_REMOTE") == "1":
+                    self.llm_client = OpenAICompatibleClient()
+                else:
+                    # Remote language services are opt-in. Local model servers can
+                    # be selected explicitly through their loopback /v1 endpoint.
+                    self.llm_client = OpenAICompatibleClient(api_key="")
+        task_policy = (self.llm_client.choose_task_action
+                       if isinstance(self.llm_client, LocalBrainClient)
+                       and self.llm_client.has_task_policy else None)
+        self.session = NestSession(storage=self.storage, task_policy=task_policy)
         self.engine = ConversationEngine(
             session=self.session,
             client=self.llm_client,
+            brain_lessons=self.brain_lessons,
             interpreter=lambda text: interpret(text, api_adapter=self.api_adapter),
+            dialogue=dialogue,
         )
         self._lock = threading.RLock()
 
     # -- conversational replies (from real state) ------------------------
     def handle_command(self, text: str) -> dict:
-        result = self.engine.respond(text)
-        return {"command": {"intent": result.get("intent") or result.get("action")
-                            or "conversation",
-                            "text": text},
-                "reply": result["reply"],
-                "mode": result["mode"],
-                "action": result.get("action"),
-                "action_note": result.get("action_note"),
-                "grounded": result.get("grounded", True),
-                "snapshot": result["snapshot"]}
+        # ThreadingHTTPServer can deliver concurrent turns. Keep the single
+        # conversation history and its pending teaching links in turn order.
+        with self._lock:
+            result = self.engine.respond(text)
+            return {"command": {"intent": result.get("intent") or result.get("action")
+                                or "conversation",
+                                "text": text},
+                    "reply": result["reply"],
+                    "mode": result["mode"],
+                    "action": result.get("action"),
+                    "action_note": result.get("action_note"),
+                    "generation_error": result.get("generation_error", False),
+                    "grounded": result.get("grounded", True),
+                    "snapshot": result["snapshot"]}
 
     # -- lifecycle -------------------------------------------------------
     def config(self):
+        budget = getattr(self.llm_client, "budget", None)
         return {
             "api_mode": self.engine.mode,
-            "api_provider": (self.llm_client.base_url
+            "api_provider": (getattr(self.llm_client, "base_url", None)
                              if self.llm_client.enabled else None),
-            "api_model": (self.llm_client.model
+            "api_model": (getattr(self.llm_client, "model", None)
                           if self.llm_client.enabled else None),
-            "llm_budget": (self.llm_client.budget.as_dict()
-                           if self.llm_client.enabled else None),
+            "llm_budget": (budget.as_dict() if budget is not None
+                           and self.llm_client.enabled else None),
+            "brain_training_examples": len(self.brain_lessons.active_examples()),
             "intents": list(INTENTS),
             "conversation_mode": self.engine.mode,
+            "dialogue_model": self.engine.dialogue.model if self.engine.dialogue else None,
+            "task_decision": "checkpoint" if self.session.task_policy else "academy",
+            "pending_rule_prompt": self.engine.pending_rule_prompt(),
+            "pending_relation_prompt": self.engine.pending_relation_prompt(),
             "storage_root": str(self.storage.root),
             "checkpoint": self.storage.checkpoint_info(),
             "max_global_steps": 4000,
         }
 
     def control(self, op: str, params: dict | None = None):
-        params = params or {}
-        if op == "start":
-            self.session.start()
-        elif op == "pause":
-            self.session.pause()
-        elif op == "continue":
-            self.session.continue_running()
-        elif op == "step":
-            self.session.single_step()
-        elif op == "stop":
-            self.session.stop()
-        elif op == "reset":
-            self.session.reset_episode()
-        elif op == "new_challenge":
-            ch = Challenge(**params) if params else Challenge(description="reach the goal")
-            self.session.new_challenge(ch)
-        elif op == "save":
-            self.session.save()
-        elif op == "restore":
-            self.session.restore()
-        elif op == "fresh":
-            self.session.fresh()
-        else:
-            raise ValueError(f"unknown control op: {op}")
-        return self.session.snapshot()
+        with self._lock:
+            params = params or {}
+            if op == "start":
+                self.session.start()
+            elif op == "pause":
+                self.session.pause()
+            elif op == "continue":
+                self.session.continue_running()
+            elif op == "step":
+                self.session.single_step()
+            elif op == "stop":
+                self.session.stop()
+            elif op == "reset":
+                self.session.reset_episode()
+            elif op == "new_challenge":
+                ch = (Challenge(**params) if params else
+                      Challenge(description="reach the goal"))
+                self.session.new_challenge(ch)
+            elif op == "save":
+                self.session.save()
+            elif op == "restore":
+                if self.session.restore() is None:
+                    raise ValueError("Henüz kaydedilmiş ilerleme yok.")
+            elif op == "fresh":
+                self.session.fresh()
+            else:
+                raise ValueError(f"unknown control op: {op}")
+            return self.session.snapshot()
 
     def teaching(self, payload: dict) -> dict:
         """Teaching endpoint: input (guidance/claim/objective) or clear."""
-        kind = payload.get("kind", "input")
-        text = (payload.get("text") or "").strip()
-        if kind == "clear":
-            self.session.teaching.clear_all()
-        else:
-            from .teaching import parse_teaching_text
-            ti = parse_teaching_text(text)
-            if ti is None:
-                raise ValueError(
-                    "could not parse teaching input (e.g. 'try switch S1', "
-                    "'I think S1 opens door D1', 'discover how to open D1')")
-            self.session.teaching.apply(ti)
-        return self.session.snapshot()
+        with self._lock:
+            kind = payload.get("kind", "input")
+            text = (payload.get("text") or "").strip()
+            if kind == "clear":
+                self.session.teaching.clear_all()
+            else:
+                from .teaching import parse_teaching_text
+                ti = parse_teaching_text(text)
+                if ti is None:
+                    raise ValueError(
+                        "could not parse teaching input (e.g. 'try switch S1', "
+                        "'I think S1 opens door D1', 'discover how to open D1')")
+                self.session.teaching.apply(ti)
+            return self.session.snapshot()
 
 
 class NestHandler(BaseHTTPRequestHandler):
@@ -179,8 +225,9 @@ class NestHandler(BaseHTTPRequestHandler):
 
 
 def make_server(host="127.0.0.1", port=8765, storage_root=None,
-                api_adapter=None) -> ThreadingHTTPServer:
-    app = NestApp(storage_root=storage_root, api_adapter=api_adapter)
+                api_adapter=None, llm_client=None, dialogue=None):
+    app = NestApp(storage_root=storage_root, api_adapter=api_adapter,
+                  llm_client=llm_client, dialogue=dialogue)
     NestHandler.app = app
     server = ThreadingHTTPServer((host, port), NestHandler)
     return server, app

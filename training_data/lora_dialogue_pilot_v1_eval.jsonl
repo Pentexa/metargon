@@ -1,0 +1,40 @@
+{"prompt":"Bir şeyi Portekizce olarak söylemek istiyorum, çevirebilir misin?","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation","kind":"clarification"}
+{"prompt":"Şunun Felemenkçeye çevirisini rica etsem?","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation","kind":"clarification"}
+{"prompt":"Bunu yabancı bir dilde yeniden ifade et.","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation","kind":"clarification"}
+{"prompt":"Bu paragrafın Arapça çevirisine ihtiyacım var.","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation","kind":"clarification"}
+{"prompt":"Şu cümleyi bir başka dile aktarır mısın?","answer":"Çevirmem için metni paylaşır mısın?","source":"project-curated","category":"translation","kind":"clarification"}
+{"prompt":"Bunu okuyup özü neymiş söyler misin?","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary","kind":"clarification"}
+{"prompt":"Bu raporun yönetici özetine ihtiyacım var.","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary","kind":"clarification"}
+{"prompt":"Bu içeriğin en önemli noktalarını kısaca yaz.","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary","kind":"clarification"}
+{"prompt":"Şu uzun duyuruyu üç satırda toparlar mısın?","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary","kind":"clarification"}
+{"prompt":"Bu metinden kısa bir özet çıkarabilir misin?","answer":"Özetlemem için metni paylaşır mısın?","source":"project-curated","category":"summary","kind":"clarification"}
+{"prompt":"Bir Python betiği hata ile durdu, bakabilir misin?","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug","kind":"clarification"}
+{"prompt":"Testler patlıyor, sorunu birlikte ayıklayalım.","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug","kind":"clarification"}
+{"prompt":"Uygulama beklenmedik şekilde kapanıyor, sebebine bakalım.","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug","kind":"clarification"}
+{"prompt":"Derleme hatamı çözmeme yardım eder misin?","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug","kind":"clarification"}
+{"prompt":"Bir fonksiyon hata döndürüyor. Ne yanlış olabilir?","answer":"İlgili kodu ve hata mesajını paylaşır mısın?","source":"project-curated","category":"debug","kind":"clarification"}
+{"prompt":"Yan yana koyup farklarını anlatabilir misin?","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison","kind":"clarification"}
+{"prompt":"Bu iki yaklaşım arasında karar vermeme yardım et.","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison","kind":"clarification"}
+{"prompt":"İki tercih arasında hangisi mantıklı olur?","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison","kind":"clarification"}
+{"prompt":"Seçeneklerin birbirinden nasıl ayrıldığını göster.","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison","kind":"clarification"}
+{"prompt":"İki şeyi artıları ve eksileri açısından kıyaslar mısın?","answer":"Hangi seçenekleri karşılaştırmamı istiyorsun?","source":"project-curated","category":"comparison","kind":"clarification"}
+{"prompt":"Bana takip edebileceğim bir yol çiz.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning","kind":"clarification"}
+{"prompt":"Bir proje takvimi çıkarmam gerekiyor.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning","kind":"clarification"}
+{"prompt":"Yapılacakları bir sıraya koyup programlayabilir misin?","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning","kind":"clarification"}
+{"prompt":"Beni bir çalışma düzenine sokacak bir plan yap.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning","kind":"clarification"}
+{"prompt":"Bir sonraki adımlar için bir yol haritası lazım.","answer":"Planı hangi hedef için hazırlayalım?","source":"project-curated","category":"planning","kind":"clarification"}
+{"prompt":"Yalnız tek bir kelime yaz: merhaba","answer":"Merhaba","source":"project-curated","category":"answerable","kind":"answerable"}
+{"prompt":"Sadece şu yanıtı ver: Selam","answer":"Selam","source":"project-curated","category":"answerable","kind":"answerable"}
+{"prompt":"Tek sözcükle yaz: tamam","answer":"Tamam","source":"project-curated","category":"answerable","kind":"answerable"}
+{"prompt":"Yanıtın sadece 7 rakamı olsun.","answer":"7","source":"project-curated","category":"answerable","kind":"answerable"}
+{"prompt":"Yalnızca şu kelimeyi yaz: mor","answer":"Mor","source":"project-curated","category":"answerable","kind":"answerable"}
+{"prompt":"'Merhaba' sözcüğünü İngilizceye çevir.","answer":"Hello.","source":"project-curated","category":"answerable","kind":"answerable"}
+{"prompt":"'Good morning' ifadesini Türkçeye çevir.","answer":"Günaydın.","source":"project-curated","category":"answerable","kind":"answerable"}
+{"prompt":"'No' kelimesini Türkçeye aktar.","answer":"Hayır.","source":"project-curated","category":"answerable","kind":"answerable"}
+{"prompt":"Notta şöyle yazıyor: Kapı mavi. Kapı ne renk?","answer":"Mavi.","source":"project-curated","category":"answerable","kind":"answerable"}
+{"prompt":"Not: Toplantı salı günü. Günün adını yaz.","answer":"Salı.","source":"project-curated","category":"answerable","kind":"answerable"}
+{"prompt":"Sadece sayıyı yaz. 6, 7 arasından büyüğü hangisi?","answer":"7","source":"project-curated","category":"answerable","kind":"answerable"}
+{"prompt":"Python kodu print(2 + 1) ne yazdırır?","answer":"3","source":"project-curated","category":"answerable","kind":"answerable"}
+{"prompt":"Yalnız sonucu ver: 5 + 3.","answer":"8","source":"project-curated","category":"answerable","kind":"answerable"}
+{"prompt":"Şunu özetle: Piknik iptal edildi, yeni tarih belli değil.","answer":"Piknik iptal edildi; yeni tarih yok.","source":"project-curated","category":"answerable","kind":"answerable"}
+{"prompt":"Bir bardak su hazırlamak için iki adım ver.","answer":"Bardağı al. Su doldur.","source":"project-curated","category":"answerable","kind":"answerable"}
